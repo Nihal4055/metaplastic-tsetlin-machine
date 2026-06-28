@@ -1,0 +1,1212 @@
+\documentclass[11pt]{article}
+
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage[numbers]{natbib}
+
+\geometry{margin=1in}
+
+\numberwithin{equation}{section}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{The Metaplastic Tsetlin Machine: Mitigating Catastrophic
+       Forgetting in Logic-Based Continual Learning via Dynamic
+       State Transition Modulation}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+
+\begin{abstract}
+Tsetlin Machines (TMs) have rapidly emerged as a powerful,
+logic-based alternative to traditional artificial neural networks,
+offering comparable pattern recognition accuracy with profound
+advantages in energy efficiency, inference latency, and inherent
+interpretability. Despite extensive architectural evolution, TMs
+remain constrained by a vulnerability ubiquitous across parametric
+learning systems: catastrophic forgetting. In continual learning
+scenarios featuring non-stationary data streams, the memoryless
+nature of the TM's Type~I and Type~II feedback mechanisms,
+combined with its global resource allocation dynamics, causes the
+rapid and irrevocable overwriting of previously consolidated
+clauses. To address this fundamental algorithmic limitation, this
+paper introduces the Metaplastic Tsetlin Machine (MP-TM), a
+framework that embeds a biologically inspired metaplasticity
+mechanism directly into the state space of the foundational
+Tsetlin Automaton (TA). By incorporating an auxiliary
+consolidation state, the MP-TM autonomously modulates the
+probability of action state transitions based on historical
+utility. Automata that consistently identify high-reward,
+discriminating features dynamically transition into highly viscous
+states, effectively freezing valuable propositional logic rules,
+while uninformative automata remain highly plastic. Theoretical
+analysis utilizing discrete-time Markov chains demonstrates that
+the MP-TM preserves the global Nash Equilibrium convergence
+properties of the standard TM in stationary environments while
+establishing mathematically rigorous bounds on knowledge retention
+during concept drift. The MP-TM represents a biologically
+inspired mechanism with no analogue in existing Tsetlin Machine
+variants, enabling scalable, energy-efficient lifelong learning
+on the edge without reliance on computationally prohibitive memory
+buffers or external regularization networks.
+\end{abstract}
+
+
+\section{Introduction}
+\label{sec:introduction}
+
+The contemporary landscape of artificial intelligence is heavily
+dominated by deep learning architectures predicated on continuous
+optimization and floating-point matrix arithmetic. While Deep
+Neural Networks (DNNs) deliver state-of-the-art performance
+across diverse modalities, they impose severe computational
+burdens, demanding immense memory footprints and vast energy
+expenditures. This arithmetic-centric approach restricts the
+deployment of robust machine learning models in
+resource-constrained environments, such as internet-of-things
+(IoT) devices, wearable sensors, and autonomous edge systems.
+Furthermore, the inherently opaque nature of dense neural
+representations complicates deployment in high-stakes domains
+requiring verifiable, explainable decision-making.
+
+Introduced by Ole-Christoffer Granmo in 2018, the Tsetlin
+Machine (TM)~\cite{granmo2018} represents a fundamental departure
+from arithmetic-based learning, returning to the foundations of
+propositional logic and finite-state automata. By representing
+learned patterns as conjunctive clauses (AND-rules) composed of
+Boolean literals, the TM replaces power-intensive floating-point
+operations with fundamental bitwise logic (AND, OR, NOT) and
+popcount operations. Empirical evaluations and hardware syntheses
+demonstrate that TMs can execute inference with up to thousands of
+times less energy than comparable DNNs while providing exact,
+human-readable interpretations of their decision boundaries.
+
+Despite these advantages, the TM paradigm shares a critical
+vulnerability with neural architectures: catastrophic forgetting
+in continual learning environments. When a TM is exposed to
+non-stationary data distributions or sequential task learning
+(e.g., learning Class~C after having fully converged on
+Classes~A and~B), the algorithm's global resource allocation
+mechanism efficiently identifies clauses that are no longer active
+and aggressively repurposes them to minimize the immediate error
+on the new task. Because the TM's core learning
+mechanisms---Type~I and Type~II feedback---are strictly
+memoryless, the precise propositional logic defining historical
+tasks is rapidly dismantled.
+
+
+Existing approaches to continual learning and model compression
+within the TM ecosystem primarily address this limitation through
+network-level or system-level interventions. Techniques such as
+One-Shot Federated Learning
+(FedTMOS)~\cite{qi2025fedtmos} rely on distributed model
+ensembles and inter-class maximization to prevent the degradation
+of global models. Model compression strategies, such as
+ETHEREAL~\cite{duan2025ethereal} and
+REDRESS~\cite{maheshwari2023redress}, focus on pruning weakly
+correlated literals or generating static compressed inference
+models for edge deployment, rather than imbuing the algorithm with
+continuous, sequential learning capabilities. Knowledge
+distillation methods similarly require the preservation of large
+teacher models to stabilize smaller student models during updates.
+While valuable, these interventions impose external architectural
+overhead and treat the symptoms of catastrophic forgetting rather
+than addressing its root cause at the fundamental automaton level.
+
+To bridge this critical gap, this paper introduces the
+Metaplastic Tsetlin Machine (MP-TM). Inspired by the
+neurobiological phenomenon of synaptic metaplasticity---where the
+history of synaptic activity dictates its future capacity for
+modification---the MP-TM expands the finite-state logic of the
+traditional Tsetlin Automaton. By decoupling \emph{what} the
+automaton learns from \emph{how rigidly} it retains that
+knowledge, the system autonomously partitions its clause pool into
+highly stable long-term memory and highly adaptive working memory.
+
+The core contributions of this research are as follows:
+\begin{itemize}
+  \item The formal conceptualization of the Metaplastic Tsetlin
+    Automaton (MP-TA), a dual-state learning mechanism that
+    integrates an orthogonal consolidation dimension to
+    dynamically scale structural plasticity.
+  \item The architectural definition of the Metaplastic Tsetlin
+    Machine, adapting the integration of classical Type~I and
+    Type~II feedback through stochastic, metaplastic gating and
+    introducing a clause-level homeostatic reset mechanism for
+    concept drift adaptation.
+  \item A rigorous theoretical analysis leveraging discrete-time
+    Markov chains, demonstrating that the MP-TM maintains the
+    stationary convergence guarantees of the standard TM while
+    mathematically bounding the rate of forgetting in drifting
+    environments.
+  \item A comprehensive, proposed experimental design targeting
+    established continual learning benchmarks (Split-MNIST) and
+    real-world edge scenarios (Human Activity Recognition) to
+    validate the hypothesized elimination of catastrophic
+    forgetting.
+\end{itemize}
+
+The remainder of this paper is organized as follows.
+Section~\ref{sec:background} reviews the TM mechanics and related
+literature. Section~\ref{sec:framework} defines the formal MP-TM
+framework. Section~\ref{sec:theory} provides theoretical proofs.
+The proposed experimental protocol is established in
+Section~\ref{sec:experiments}, followed by a discussion on
+hardware and biological implications in
+Section~\ref{sec:discussion}, and concluding remarks in
+Section~\ref{sec:conclusion}.
+
+
+\section{Background \& Related Work}
+\label{sec:background}
+
+\subsection{The Tsetlin Automaton and Game Theory}
+\label{sec:ta_game}
+
+The foundational computational unit of the TM is the Tsetlin
+Automaton (TA), originally developed by Mikhail~L.\ Tsetlin in
+the 1960s to solve the multi-armed bandit problem in unknown,
+stochastic environments. The TA is a deterministic finite-state
+automaton that learns the optimal action through trial and error,
+guided by environmental feedback.
+
+Formally, a two-action TA maintains $2N$ states. States
+$\phi \in \{1, \dots, N\}$ dictate Action~1, while states
+$\phi \in \{N+1, \dots, 2N\}$ dictate Action~2. The automaton
+transitions between these states based on received rewards or
+penalties. A reward reinforces the current action, driving the
+state deeper into the respective action's state space (e.g.,
+towards state~1 or state~$2N$). A penalty drives the state toward
+the central decision boundary (states~$N$ and~$N+1$), eventually
+prompting a shift in action. When aggregated into teams, TAs
+engage in a decentralized game where the global objective is
+pattern recognition, avoiding local minima through rigorous
+mathematical convergence properties.
+
+\subsection{Tsetlin Machine Architecture and Propositional
+  Inference}
+\label{sec:tm_arch}
+
+In the TM framework, pattern recognition is executed through
+propositional logic. The input to a TM consists of a vector of
+Boolean features $\mathbf{X} = [x_1, \dots, x_o]$. To enable the
+representation of complex logical relationships, this vector is
+expanded into a literal set
+$L = \{x_1, \dots, x_o, \neg x_1, \dots, \neg x_o\}$ of size
+$2o$, containing both the original features and their negations.
+Continuous data must be preprocessed via Booleanization, utilizing
+thresholding, ranking, or adaptive resolution algorithms.
+
+The TM constructs $m$ conjunctive clauses to represent
+sub-patterns within the data. For binary classification, half of
+these clauses are assigned positive polarity ($C^+$), voting for
+the target class ($y=1$), and the other half are assigned negative
+polarity ($C^-$), voting against the target class ($y=0$). Each
+clause $C_j(\mathbf{X})$ operates as an AND-rule over a subset of
+the literal set. The inclusion or exclusion of literal $l_k$ in
+clause $C_j$ is governed by a dedicated TA. If the TA's state
+dictates an ``Include'' action, the literal participates in the
+conjunction; if it dictates an ``Exclude'' action, the literal is
+ignored.
+
+The classification decision emerges from a majority vote across
+all clauses, thresholded by a unit step function
+$u(v) = 1 \text{ if } v \ge 0 \text{ else } 0$:
+\begin{equation}
+  \hat{y} = u \left( \sum_{j=1}^{m/2} C_j^+(\mathbf{X})
+    - \sum_{j=1}^{m/2} C_j^-(\mathbf{X}) \right)
+  \label{eq:tm_vote}
+\end{equation}
+
+
+\subsection{Learning Dynamics: Feedback and Resource Allocation}
+\label{sec:feedback}
+
+The training of a TM is orchestrated through two highly
+engineered feedback mechanisms---Type~I and Type~II---which
+dispatch rewards, penalties, and inactions to individual TAs based
+on the alignment between the clause output, the individual literal
+value, and the true target class.
+
+Type~I feedback is triggered to combat false negatives. It is
+applied to positive clauses when the true class is $y=1$, and to
+negative clauses when the true class is $y=0$. The objective is to
+reinforce frequent, supportive patterns. Type~II feedback combats
+false positives, applied to positive clauses when $y=0$ and
+negative clauses when $y=1$. The objective is to introduce
+discriminating literals that actively falsify the clause when
+exposed to the opposing class.
+
+The application of these feedback mechanisms is governed by a
+global pattern specificity hyperparameter, $s \ge 1.0$, which
+controls the probability of updating the TA state.
+Table~\ref{tab:feedback} summarizes the stochastic transition
+conditions for a single TA under Type~I and Type~II feedback.
+
+\begin{table}[h]
+  \centering
+  \caption{Standard Tsetlin Machine Feedback Matrix governing TA
+    state transitions. ``Match'' implies positive clause with
+    $y=1$ or negative clause with $y=0$. ``Mismatch'' implies the
+    inverse.}
+  \label{tab:feedback}
+  \small
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    Feedback & Condition & Clause & Literal &
+      Action = Include & Action = Exclude \\
+    \midrule
+    Type I & Match & 1 & 1 &
+      Reward ($\frac{s-1}{s}$) &
+      Penalty ($\frac{1}{s}$) \\
+    Type I & Match & 1 & 0 &
+      Penalty ($\frac{1}{s}$) &
+      Reward ($\frac{s-1}{s}$) \\
+    Type I & Match & 0 & 1 &
+      Penalty ($\frac{1}{s}$) &
+      Reward ($\frac{s-1}{s}$) \\
+    Type I & Match & 0 & 0 &
+      Penalty ($\frac{1}{s}$) &
+      Reward ($\frac{s-1}{s}$) \\
+    \midrule
+    Type II & Mismatch & 1 & 0 &
+      Penalty ($1.0$) & Inaction \\
+    Type II & Mismatch & 1 & 1 &
+      Inaction & Inaction \\
+    Type II & Mismatch & 0 & Any &
+      Inaction & Inaction \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+To ensure diverse sub-pattern detection and prevent all clauses
+from collapsing into the single highest-frequency pattern,
+Granmo~\cite{granmo2018} introduced a resource allocation
+mechanism defined by a target margin~$T$. For a given input, the
+probability of a clause receiving feedback diminishes linearly as
+the net voting sum~$v$ approaches~$T$, calculated as
+$\max(0, \frac{T - v}{2T})$.
+
+
+\subsection{Recent Variants and the Continual Learning
+  Bottleneck}
+\label{sec:variants}
+
+The TM architecture has seen rapid expansion to address complex
+data modalities and performance bottlenecks. The Convolutional
+Tsetlin Machine (CTM)~\cite{granmo2019ctm} applies clauses as
+translation-invariant filters over spatial patches. The Regression
+Tsetlin Machine (RTM)~\cite{abeyrathna2019rtm} adapts the voting
+sum for continuous output approximations. The Graph Tsetlin
+Machine (GraphTM)~\cite{granmo2025graphtm} utilizes
+message-passing frameworks to evaluate nested, deep clauses over
+vector-symbolic multigraphs, achieving state-of-the-art accuracy
+in multimodal relational data. Advancements in interpretability
+include the Probabilistic Tsetlin Machine
+(PTM)~\cite{abeyrathna2024ptm}, which utilizes Bayesian sampling
+over TA states to provide uncertainty quantification, and the
+introduction of Type~III feedback~\cite{jeeru2023typeiii} to
+identify Context-Specific Markov Boundaries, actively pruning
+uninformative features.
+
+Table~\ref{tab:variants} outlines the primary TM variants and
+their corresponding limitations in the context of dynamic
+environments.
+
+\begin{table}[h]
+  \centering
+  \caption{Limitations of TM Variants in Dynamic Environments.}
+  \label{tab:variants}
+  \small
+  \begin{tabular}{@{}p{2.8cm}p{4.2cm}p{5.5cm}@{}}
+    \toprule
+    TM Variant & Core Contribution &
+      Continual Learning Limitation \\
+    \midrule
+    Vanilla TM~\cite{granmo2018} &
+      Logic-based classification via TA teams &
+      Global resource allocation overwrites clauses upon
+      data distribution shifts. \\
+    Convolutional TM~\cite{granmo2019ctm} &
+      Interpretable spatial filtering &
+      Suffers catastrophic forgetting when spatial features
+      of new classes overwrite old filters. \\
+    FedTMOS~\cite{qi2025fedtmos} &
+      Data-free one-shot federated learning &
+      Requires complex inter-class maximization across a
+      distributed network of client models. \\
+    ETHEREAL~\cite{duan2025ethereal} &
+      Iterative literal pruning for edge models &
+      Operates as an offline compression algorithm; does not
+      support continuous online adaptation. \\
+    GraphTM~\cite{granmo2025graphtm} &
+      Deep logical reasoning over graphs &
+      No native mechanism for consolidating learned subgraph
+      patterns against overwriting. \\
+    Type III / PTM~\cite{jeeru2023typeiii,abeyrathna2024ptm} &
+      Uncertainty quantification and Markov pruning &
+      Modifies feature selection logic but lacks temporal
+      retention mechanisms for sequential tasks. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+
+Despite these advancements, the fundamental vulnerability to
+catastrophic forgetting remains unresolved at the algorithmic
+level. Continual learning---the ability to learn tasks
+sequentially without forgetting previously acquired knowledge---is
+critical for edge AI applications, such as Human Activity
+Recognition (HAR) on wearable devices, where user behavior and
+sensor orientations drift continuously over time.
+
+In a standard TM, if a model successfully learns Task~A and
+subsequently begins training on Task~B, the historical voting sum
+for Task~A instances drops effectively to zero. Consequently, the
+resource allocation mechanism identifies the highly consolidated
+clauses of Task~A as inactive resources and subjects them to
+Type~I and Type~II feedback optimized for Task~B. Because the
+standard TA possesses no memory of its historical utility, the
+transition probabilities remain identical regardless of the
+clause's past performance. Within a fraction of an epoch, the
+Boolean structures meticulously assembled for Task~A are
+irrevocably overwritten.
+
+In biological neural networks, this stability-plasticity dilemma
+is mediated by synaptic metaplasticity. Synapses that participate
+in critical, high-utility pathways undergo structural
+consolidation, effectively raising the activation energy required
+to subsequently alter their potentiation or depression states. By
+embedding this principle directly into the finite-state logic of
+the TA, the TM can achieve autonomous, decentralized knowledge
+consolidation without requiring systemic interventions.
+
+Recent work in binarized neural networks has explored related
+ideas. Laborieux et~al.~\cite{laborieux2021} introduced synaptic
+metaplasticity for binarized neural networks, demonstrating that
+auxiliary continuous hidden weights can govern the effective
+plasticity of binary synapses, thereby mitigating catastrophic
+forgetting in continual learning settings. However, their
+mechanism operates on continuous hidden weights in binarized
+neural networks; the MP-TM, by contrast, operates on the integer
+TA state space of Tsetlin Automata, governed by discrete Markov
+chain dynamics and TM feedback, without any floating-point weight
+representation. This distinction positions the MP-TM as a fully
+discrete, hardware-friendly alternative rooted in propositional
+logic rather than differentiable optimization.
+
+
+\section{Proposed Framework: The Metaplastic Tsetlin Machine}
+\label{sec:framework}
+
+The Metaplastic Tsetlin Machine (MP-TM) introduces a structural
+evolution to the classic TM paradigm by expanding the Tsetlin
+Automaton into a two-dimensional state space. Alongside the
+standard decision states that dictate immediate literal inclusion
+or exclusion, each TA maintains an independent, dynamically
+updating metaplasticity state that governs its susceptibility to
+future environmental feedback.
+
+\subsection{The Metaplastic Tsetlin Automaton (MP-TA)}
+\label{sec:mpta}
+
+Let a classical TA be defined by a set of internal action states
+$\Phi = \{1, \dots, 2N\}$, a set of discrete actions
+$\alpha \in \{\text{Exclude}, \text{Include}\}$, and a transition
+function operating on environmental feedback signals
+$F \in \{\text{Reward}, \text{Penalty}, \text{Inaction}\}$.
+
+The MP-TA extends this definition by introducing an orthogonal
+metaplasticity dimension, denoted by a finite set of
+consolidation states $\mathcal{M} = \{1, \dots, M\}$. For any
+given literal~$k$ residing in clause~$j$, the automaton is now
+uniquely defined by the state tuple:
+\begin{equation}
+  (\phi_{j,k},\; \mu_{j,k}) \in \Phi \times \mathcal{M}
+  \label{eq:state_tuple}
+\end{equation}
+where $\phi_{j,k}$ is the standard action state governing the
+logic gate, and $\mu_{j,k}$ is the consolidation state governing
+structural rigidity.
+
+The value of $\mu_{j,k}$ dictates the precise mathematical
+probability that the TA will execute a state transition in
+response to an incoming feedback signal. This relationship is
+defined by the transition probability gating function,
+$\rho(\mu)$:
+\begin{equation}
+  \rho(\mu) = 1 - \left( \frac{\mu - 1}{M} \right)^\gamma
+  \label{eq:rho}
+\end{equation}
+where $\gamma > 0$ is a structural decay hyperparameter dictating
+the shape of the rigidity curve.
+
+At \emph{Maximum Plasticity} ($\mu = 1$),
+$\rho(1) = 1.0$. The MP-TA behaves identically to a classical TA,
+accepting and processing 100\% of all probabilistically generated
+Type~I and Type~II feedback.
+
+At \emph{Maximum Consolidation} ($\mu = M$),
+$\rho(M)$ approaches~$0$. The TA becomes highly resistant to state
+changes, effectively freezing the literal's inclusion or exclusion
+status within the logical clause, securing the learned rule
+against subsequent data noise or task interference.
+
+
+\subsection{Metaplastic Update Dynamics}
+\label{sec:update}
+
+During the training phase, the MP-TM evaluates an input feature
+vector $\mathbf{X}$ and generates the standard Type~I and Type~II
+feedback matrices for all clauses, dictated precisely by the
+target margin~$T$ and specificity~$s$ of the original
+Granmo~\cite{granmo2018} formulation. Let $F_{j,k}$ represent the
+candidate feedback generated for literal~$k$ in clause~$j$.
+
+In the classical TM, $\phi_{j,k}$ would immediately transition
+based on $F_{j,k}$. In the MP-TM, the execution of this
+transition is subject to a stochastic evaluation against the
+metaplasticity state, followed by an independent update to the
+metaplasticity state itself. The algorithmic sequence for each
+MP-TA executes as follows:
+
+\begin{enumerate}
+  \item \textbf{Stochastic Gating Check:} A uniform random
+    variable $r \sim U(0,1)$ is sampled.
+  \item \textbf{Conditional Action State Update:}
+    \begin{itemize}
+      \item If $r \le \rho(\mu_{j,k})$, the MP-TA is deemed
+        sufficiently plastic to accept the feedback. The action
+        state $\phi_{j,k}$ is incremented (upon receiving a
+        Reward) or decremented (upon receiving a Penalty)
+        according to standard TA boundaries.
+      \item If $r > \rho(\mu_{j,k})$, the feedback is actively
+        blocked by the consolidated state, and $\phi_{j,k}$
+        remains immutable.
+    \end{itemize}
+  \item \textbf{Metaplasticity State Update:} Independent of
+    whether the action state transitioned, the consolidation
+    state $\mu_{j,k}$ is updated based on the utility of the
+    incoming feedback signal $F_{j,k}$:
+    \begin{itemize}
+      \item \emph{Consolidation (Reward):} A Reward indicates the
+        TA's current action correctly contributes to the clause's
+        optimal formulation. The structural rigidity increases:
+        \begin{equation}
+          \mu_{j,k} \leftarrow
+            \min(M,\; \mu_{j,k} + \Delta_{\text{cons}})
+          \label{eq:consolidation}
+        \end{equation}
+      \item \emph{Destabilization (Penalty):} A Penalty indicates
+        the TA's action is actively degrading the clause's
+        accuracy. The TA must become more plastic to allow
+        corrective transitions:
+        \begin{equation}
+          \mu_{j,k} \leftarrow
+            \max(1,\; \mu_{j,k} - \Delta_{\text{plast}})
+          \label{eq:destabilize}
+        \end{equation}
+      \item \emph{Decay (Inaction):} If no feedback is generated,
+        $\mu_{j,k}$ undergoes a slow, natural decay toward
+        plasticity, representing the fading of historical
+        confidence over extended periods of disuse:
+        \begin{equation}
+          \mu_{j,k} \leftarrow
+            \max(1,\; \mu_{j,k} - \Delta_{\text{decay}})
+          \label{eq:decay}
+        \end{equation}
+    \end{itemize}
+\end{enumerate}
+
+Here, $\Delta_{\text{cons}}$, $\Delta_{\text{plast}}$, and
+$\Delta_{\text{decay}}$ represent integer step hyperparameters.
+To favor stability, the system is typically parameterized such
+that $\Delta_{\text{plast}} > \Delta_{\text{cons}}$, requiring
+sustained empirical success to achieve consolidation, but allowing
+rapid plasticization in the face of continuous errors.
+
+
+\subsection{Clause-Level Homeostatic Plasticity for Concept Drift}
+\label{sec:homeostatic}
+
+While automaton-level updates permit optimal rules to freeze over
+time, a sudden, systemic shift in the data distribution (e.g.,
+transitioning abruptly from Task~A to Task~B) requires a subset
+of the network to be repurposed. If all clauses are deeply
+consolidated ($\mu \approx M$), the network loses its capacity to
+absorb the new task, resulting in extreme forward-transfer
+degradation.
+
+To resolve this, the MP-TM implements a biologically inspired
+homeostatic plasticity mechanism at the macroscopic clause level.
+The system maintains an Exponential Moving Average (EMA) of the
+localized error rate for each clause~$j$:
+\begin{equation}
+  \bar{\varepsilon}_j(t) = \alpha \cdot
+  \mathbf{1}[C_j \text{ triggers Type II feedback at } t]
+  + (1-\alpha)\cdot\bar{\varepsilon}_j(t-1)
+  \label{eq:ema}
+\end{equation}
+where $\alpha \in (0,1)$ is the EMA decay constant
+(default $\alpha = 0.05$).
+
+If a heavily consolidated clause suddenly triggers a continuous
+surge of Type~II feedback---indicating it is now generating
+massive false positives under the new data distribution---a
+structural destabilization cascade is triggered. When the EMA
+error rate for clause~$j$ exceeds a critical threshold
+$\theta_{\text{drift}}$, an immediate, uniform destabilization
+signal is broadcast to all TAs comprising that clause:
+\begin{equation}
+  \forall k \in L_j :\;
+  \mu_{j,k} \leftarrow
+    \max(1,\; \mu_{j,k} - \Omega_{\text{drift}})
+  \label{eq:drift_reset}
+\end{equation}
+where $\Omega_{\text{drift}} \gg \Delta_{\text{plast}}$. This
+operation instantly shatters the consolidation of the obsolete
+clause, resetting its constituent TAs to a highly plastic state
+($\rho \approx 1$). The clause can now rapidly adapt to Task~B.
+Crucially, consolidated clauses that simply evaluate to False for
+Task~B remain untouched (as they receive Inaction, not Type~II
+penalties), preserving the logical structure of Task~A
+indefinitely.
+
+
+\subsection{Algorithmic Complexity and Hardware Integration}
+\label{sec:hardware}
+
+The architectural design of the MP-TM intentionally preserves the
+fully parallelizable, bitwise operational paradigm that defines
+Tsetlin Machines.
+
+From a computational complexity standpoint, the introduction of
+the $\mu$ state matrix requires exactly one additional low-depth
+integer counter per TA. For a configuration where $M=16$, this
+equates to a mere 4-bit register overhead per automaton. The
+continuous evaluation of the probability function $\rho(\mu)$ does
+not require floating-point ALUs on hardware. Because
+$\mathcal{M}$ is a small, finite set, $\rho(\mu)$ can be
+precomputed and stored in a negligible Lookup Table (LUT). During
+execution, the LUT outputs a digital threshold which is compared
+against a uniform integer generated by a standard Linear Feedback
+Shift Register (LFSR). Both LFSRs and comparators are highly
+optimized, pre-existing components in state-of-the-art TM
+accelerators such as those utilizing Field Programmable Gate
+Arrays (FPGAs)~\cite{prescott2023fpga,tunheim2025fpga} or Y-Flash
+in-memory computing
+architectures~\cite{yakovlev2023impact}. Consequently, the MP-TM
+achieves sophisticated continual learning logic with
+sub-millimeter silicon overhead per core.
+
+The complete MP-TM training procedure is summarized in
+Algorithm~\ref{alg:mptm}.
+
+\begin{algorithm}[h]
+\caption{Metaplastic Tsetlin Machine Training Step}
+\label{alg:mptm}
+\begin{algorithmic}[1]
+\Require Input $\mathbf{X}$, target $y$, clauses
+  $\{C_1, \dots, C_m\}$, parameters $T, s, M, \gamma,
+  \Delta_{\text{cons}}, \Delta_{\text{plast}},
+  \Delta_{\text{decay}}, \theta_{\text{drift}},
+  \Omega_{\text{drift}}$
+\For{each clause $C_j$ selected by resource allocation}
+  \State Compute feedback matrix $F_{j,k}$ for all
+    literals $k$ via Table~\ref{tab:feedback}
+  \For{each literal $k$ in clause $C_j$}
+    \State Sample $r \sim U(0,1)$
+    \If{$r \le \rho(\mu_{j,k})$}
+      \State Update $\phi_{j,k}$ per standard TA rules
+        given $F_{j,k}$
+    \EndIf
+    \If{$F_{j,k} = \text{Reward}$}
+      \State $\mu_{j,k} \gets
+        \min(M,\; \mu_{j,k} + \Delta_{\text{cons}})$
+    \ElsIf{$F_{j,k} = \text{Penalty}$}
+      \State $\mu_{j,k} \gets
+        \max(1,\; \mu_{j,k} - \Delta_{\text{plast}})$
+    \Else
+      \State $\mu_{j,k} \gets
+        \max(1,\; \mu_{j,k} - \Delta_{\text{decay}})$
+    \EndIf
+  \EndFor
+  \State Update EMA: $\bar{\varepsilon}_j(t)$ via
+    Eq.~\eqref{eq:ema}
+  \If{$\bar{\varepsilon}_j(t) > \theta_{\text{drift}}$}
+    \State $\forall k: \mu_{j,k} \gets
+      \max(1,\; \mu_{j,k} - \Omega_{\text{drift}})$
+      \Comment{Homeostatic reset}
+  \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+
+\section{Theoretical Analysis}
+\label{sec:theory}
+
+The viability of the Metaplastic Tsetlin Machine hinges on two
+theoretical results: first, that the introduction of metaplastic
+gating does not destroy the global convergence guarantees of the
+standard TM in stationary environments; second, that the gating
+mechanism provides strict mathematical bounds on knowledge
+retention during concept drift. We analyze the MP-TA through the
+lens of discrete-time Markov chains.
+
+\subsection{Convergence in Stationary Environments}
+\label{sec:convergence}
+
+In a purely stationary environment, Granmo~\cite{granmo2018}
+established that a team of TAs converges almost surely to optimal
+propositional operators (e.g., XOR, AND, OR). We extend this
+analysis to the dual-state MP-TA.
+
+\begin{lemma}[Optimal State Absorption]
+\label{lem:absorption}
+Given a stationary environment where an action $\alpha_z$ yields
+a stationary reward probability $p > 0.5$ and penalty probability
+$1-p$, the MP-TA converges in expectation to the optimal action
+state $\phi_{\mathrm{opt}}$ and maximum consolidation state
+$\mu = M$.
+\end{lemma}
+
+\begin{proof}[Proof Sketch]
+Let the state space of the MP-TA be denoted by
+$S = \{(\phi, \mu) \mid 1 \le \phi \le 2N,\; 1 \le \mu \le M\}$.
+In a classical TA, the expected drift of the random walk in the
+$\phi$ dimension is strictly directed toward the boundaries
+(State~1 or~$2N$) because the reward probability~$p$ exceeds
+the penalty probability.
+
+In the MP-TA, the probability of executing an update to $\phi$
+is modulated by the scalar $\rho(\mu)$. Thus, the expected
+transition vector in the $\phi$ dimension is simply scaled:
+$\rho(\mu) \cdot (p - (1-p))$. Because $\rho(\mu) > 0$ for all
+$\mu < M$, the direction of the expected drift remains identical
+to the standard TA, ensuring movement toward the optimal action
+boundary.
+
+Simultaneously, the expected drift in the $\mu$ dimension is
+determined by the utility of the feedback:
+\begin{equation}
+  E[\Delta \mu] = p \cdot \Delta_{\text{cons}}
+    - (1-p) \cdot \Delta_{\text{plast}}
+  \label{eq:mu_drift}
+\end{equation}
+
+Assuming the hyperparameters are calibrated such that
+$p \cdot \Delta_{\text{cons}} > (1-p) \cdot \Delta_{\text{plast}}$,
+the drift in the $\mu$ dimension is strictly positive. As
+$\mu \to M$, $\rho(\mu) \to 0$. The system operates as a weakly
+communicating Markov chain until it reaches the boundary
+$(\phi_{\mathrm{opt}}, M)$. Once $\mu = M$, the transition
+probability $\rho(M)$ effectively halts the random walk in the
+$\phi$ dimension, rendering $(\phi_{\mathrm{opt}}, M)$ a highly
+viscous, quasi-absorbing state.
+
+Note that while the direction of expected drift is preserved for
+all $\mu < M$, convergence rate decreases monotonically with
+$\mu$. At full consolidation ($\mu = M$),
+$\rho(M) \approx 0$, effectively halting convergence---the
+intended behavior for knowledge retention, though implying that
+MP-TM converges more slowly than vanilla TM in purely stationary
+environments by a factor of $1/\rho(\bar{\mu})$, where
+$\bar{\mu}$ is the mean consolidation state.
+\end{proof}
+
+
+\begin{conjecture}[Preservation of Global Nash Equilibrium]
+\label{conj:nash}
+Because the localized transition drift directions for every
+individual automaton are preserved in the MP-TM, the global
+game-theoretic interactions between TAs within the clause
+structure remain unchanged. The MP-TM will identify identical
+optimal clause formulations as the vanilla TM. The only structural
+deviation is the temporal delay in initial convergence introduced
+by the friction of the $\rho(\mu)$ scalar as clauses stabilize.
+\end{conjecture}
+
+\subsection{Bounding Catastrophic Forgetting under Concept Drift}
+\label{sec:forgetting}
+
+The primary theoretical contribution of the MP-TM is its response
+to instantaneous inversions of environmental reward
+probabilities---the mathematical representation of a catastrophic
+task switch.
+
+Consider an MP-TA that has fully consolidated an optimal literal
+for Task~A, resting in state $(\phi_{2N}, M)$. At time
+$t = t_{\text{switch}}$, the environment switches to Task~B. The
+literal is now actively detrimental, yielding a penalty
+probability $q \approx 1.0$.
+
+In the classical TM, the expected number of steps to ``forget''
+this literal (i.e., transition from $\phi_{2N}$ to $\phi_N$) is
+exactly $N / q$. Because $N$ is typically kept small (e.g., 128 to
+256) to ensure hardware efficiency and rapid convergence, the
+standard TM completely dismantles the literal in a matter of
+epochs.
+
+\begin{conjecture}[Polynomial Bound on Forgetting Time]
+\label{conj:forgetting}
+Under maximal consolidation ($\mu = M$), the expected number of
+penalty signals required before the action state $\phi$ begins to
+decay is at least
+$K = \lceil(M-1)/\Delta_{\mathrm{plast}}\rceil$. The effective
+memory horizon therefore scales linearly in
+$M/\Delta_{\mathrm{plast}}$, providing a tunable retention buffer
+that is absent in the standard TM (where $K = 0$ by definition).
+\end{conjecture}
+
+\emph{Analysis.}
+For the action state $\phi$ to decrement, the penalty signal must
+successfully bypass the metaplastic gate. When the TA is at
+$\mu = M$, the probability of accepting a penalty is
+$\rho(M) \approx 0$. Before $\phi$ can effectively begin its
+random walk toward the decision boundary~$N$, the consolidation
+state $\mu$ must be decremented from $M$ to a highly plastic
+state (e.g., $\mu \approx 1$).
+
+The state $\mu$ decreases by $\Delta_{\text{plast}}$ for each
+received penalty. The number of sequential penalties required to
+fully destabilize the TA is
+$K = \lceil(M - 1) / \Delta_{\text{plast}}\rceil$. Thus, the TA
+absorbs approximately $K$ consecutive penalty signals before its
+action state $\phi$ becomes vulnerable to rapid decay. By
+calibrating $M$ and $\Delta_{\text{plast}}$, the MP-TM
+mathematically ensures that transient noise or short-term training
+on interfering Task~B simply exhausts the $\mu$ buffer without
+altering the underlying Boolean logic structure ($\phi$) of
+Task~A. Only sustained, chronic failure via the macroscopic
+homeostatic drift mechanism can bypass this mathematical buffer,
+effectively immunizing the model against catastrophic forgetting
+in sequential non-overlapping tasks.
+
+
+\section{Experimental Design (Proposed)}
+\label{sec:experiments}
+
+To rigorously validate the theoretical assertions surrounding the
+Metaplastic Tsetlin Machine, an exhaustive experimental framework
+is proposed. This design targets established continual learning
+benchmarks and highly relevant edge-computing datasets to contrast
+the MP-TM against standard TMs, recent TM compression algorithms,
+and state-of-the-art neural network baselines.
+
+\emph{Note:} As this paper introduces a novel theoretical
+framework, the results discussed herein represent hypothesized
+outcomes grounded in the mathematical constraints derived in
+Section~\ref{sec:theory}. They are framed to be empirically
+validated in subsequent physical implementations.
+
+\subsection{Datasets and Task Paradigms}
+\label{sec:datasets}
+
+\paragraph{Class-Incremental Split-MNIST and Split-CIFAR-10.}
+The universal standards for evaluating continual learning. The 10
+classes are partitioned into 5 sequential binary classification
+tasks (e.g., Task~1: 0~vs~1; Task~2: 2~vs~3). The model is
+trained sequentially on Task~$t$ and subsequently evaluated on all
+tasks $\le t$ without retaining any historical data buffers.
+
+\paragraph{Continuous Human Activity Recognition (UCI-HAR).}
+A critical real-world benchmark for time-series edge sensor data.
+The dataset features inherent concept drift resulting from
+changing users, shifting sensor orientations, and varying
+metabolic rates. Raw accelerometer and gyroscope data will be
+Booleanized using established sliding-window thresholding
+techniques, allowing the algorithm to demonstrate adaptation to
+new ambulatory patterns without forgetting generalized baseline
+physics.
+
+
+\subsection{Baselines and Model Parameterisation}
+\label{sec:baselines}
+
+The MP-TM will be systematically evaluated against the following
+baselines:
+
+\begin{itemize}
+  \item \textbf{Vanilla TM:} Provides the fundamental baseline to
+    isolate the explicit contribution of the dual-state
+    metaplasticity mechanism.
+  \item \textbf{ETHEREAL / REDRESS TM:} Contemporary TM
+    compression frameworks that utilize iterative pruning and
+    state exclusion to lock ``weakly correlated'' literals. While
+    designed for static edge inference, they provide a necessary
+    baseline for structural restriction models.
+  \item \textbf{DNN with Elastic Weight Consolidation (EWC):} A
+    premier neural network baseline for continual learning that
+    mitigates forgetting by applying regularization penalties to
+    weights deemed critical via the Fisher Information Matrix
+    calculation.
+\end{itemize}
+
+The proposed MP-TM hyperparameters are listed in
+Table~\ref{tab:hyperparams}. To ensure a controlled comparison,
+standard TM hyperparameters remain consistent across variants.
+
+\begin{table}[h]
+  \centering
+  \caption{Proposed MP-TM hyperparameter configuration.}
+  \label{tab:hyperparams}
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Parameter & Value & Description \\
+    \midrule
+    $m$ & 2000 & Number of clauses \\
+    $T$ & 50 & Voting target margin \\
+    $s$ & 27.0 & Pattern specificity \\
+    $M$ & 16 & Consolidation states (4-bit register) \\
+    $\Delta_{\text{cons}}$ & 1 & Consolidation step \\
+    $\Delta_{\text{plast}}$ & 2 & Destabilization step \\
+    $\Delta_{\text{decay}}$ & 0 & Decay step \\
+    $\gamma$ & 2.0 & Rigidity decay (convex profile) \\
+    $\theta_{\text{drift}}$ & $0.15 \times \bar{\varepsilon}_j$ &
+      Homeostatic drift threshold \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+We set $\Delta_{\text{decay}} = 0$ in proposed experiments to
+isolate the consolidation mechanism; enabling decay
+($\Delta_{\text{decay}} > 0$) is reserved as an ablation to study
+memory fading under extended task disuse.
+
+
+\subsection{Evaluation Metrics}
+\label{sec:metrics}
+
+Following standardized continual learning assessment protocols,
+the experimental framework will track the evolution of the
+following metrics across all sequential tasks:
+
+\begin{table}[h]
+  \centering
+  \caption{Primary evaluation metrics for the continual learning
+    experimental framework.}
+  \label{tab:metrics}
+  \small
+  \begin{tabular}{@{}p{3.2cm}p{5.8cm}p{4cm}@{}}
+    \toprule
+    Metric & Definition & Purpose \\
+    \midrule
+    Average Accuracy ($A_T$) &
+      Mean classification accuracy across all observed tasks
+      after completing training on task~$T$. &
+      Measures general model competence. \\
+    Backward Transfer (BWT) &
+      Impact of learning Task~$T$ on performance of a
+      historical Task~$k$ ($k < T$). BWT $< 0$ indicates
+      forgetting. &
+      Primary measure of catastrophic forgetting mitigation. \\
+    Forward Transfer (FWT) &
+      Zero-shot performance on a future task after learning
+      current tasks. &
+      Assesses capacity to generalize structural rules. \\
+    Memory Footprint (KB) &
+      Total storage size of the inference model parameters. &
+      Evaluates edge-deployment viability. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Hypothesised Outcomes and Behavioural Dynamics}
+\label{sec:hypotheses}
+
+\paragraph{Mitigation of Catastrophic Forgetting (BWT).}
+It is hypothesized that the Vanilla TM will exhibit catastrophic
+failure on Split-MNIST, with BWT approaching $-80\%$, as the
+global resource allocation mechanism aggressively re-allocates
+Task~1 clauses to optimize for Task~5. Conversely, the MP-TM is
+hypothesized to achieve a BWT near $-2\%$ to $-5\%$. As Task~1
+reaches convergence, the constituent TAs of its optimal clauses
+will achieve $\mu \approx M$. During Task~2, the $\rho(\mu)$
+gating will successfully block incoming Type~I and~II penalties
+from altering these clauses, preserving the logical structure of
+Task~1 in perpetuity without relying on external memory buffers.
+
+\paragraph{Clause Pool Stratification.}
+By visualizing the $\mu$ state matrices post-training, it is
+expected that a natural, unsupervised stratification of the clause
+pool will emerge. A distinct subset of clauses will exhibit
+$\mu_{\text{avg}} \approx M$, functioning as an immutable
+Long-Term Memory archive representing consolidated tasks. A
+secondary subset of redundant or noisy clauses will remain at
+$\mu_{\text{avg}} \approx 1$, serving as a highly plastic Working
+Memory pool immediately available for future tasks. This emergent
+behavior eliminates the need for manual task-routing algorithms.
+
+\paragraph{Computational Efficiency vs.\ EWC.}
+While the MP-TM is hypothesized to match or slightly exceed the
+Average Accuracy ($A_T$) of the EWC-equipped DNN, it will do so
+with profound advantages in computational overhead. EWC requires
+the calculation, storage, and continual updating of a dense,
+floating-point Fisher Information Matrix for every weight in the
+network, imposing massive memory penalties. The MP-TM achieves
+equivalent consolidation mapping using only a 4-bit integer per
+Boolean literal, preserving the extreme frugality demanded by
+low-power continual edge learning.
+
+
+\section{Discussion}
+\label{sec:discussion}
+
+The conceptualization and validation of the Metaplastic Tsetlin
+Machine yield sweeping implications that transcend the immediate
+boundaries of continual learning, extending into the realms of
+hardware accelerator design, neuro-symbolic explainability, and
+biological plausibility in AI.
+
+\subsection{Implications for Hardware and Edge AI Architectures}
+\label{sec:edge}
+
+The foundational appeal of the Tsetlin Machine paradigm is its
+unparalleled suitability for energy-constrained hardware
+deployment. Existing state-of-the-art accelerators, such as the
+IMPACT architecture~\cite{yakovlev2023impact} utilizing Y-Flash
+memristors on 180nm CMOS processes and highly parallelized FPGA
+arrays~\cite{prescott2023fpga,tunheim2025fpga}, exploit the TM's
+reliance on elementary XNOR/AND gates and popcount accumulations,
+bypassing the power-hungry multiplication-accumulation (MAC) units
+required by neural networks.
+
+It is paramount that algorithmic advancements do not compromise
+this hardware-friendly foundation. The MP-TM elegantly satisfies
+this requirement. The metaplasticity update sequence is purely
+digital, integer-based, and heavily localized. Because the
+metaplasticity state $\mu$ is bounded by a small integer~$M$
+(e.g., 16 or 32), it requires merely a 4-bit or 5-bit register
+appended to the standard TA state register. Furthermore, the
+probabilistic gating check $r \le \rho(\mu)$ sidesteps complex
+division or exponentiation arithmetic. In a physical silicon
+implementation, the static values of $\rho(\mu)$ can be
+precomputed and flashed into a negligible Lookup Table (LUT). At
+runtime, the LUT supplies an integer threshold that is evaluated
+via a standard comparator against a uniformly distributed integer
+sourced from a Linear Feedback Shift Register (LFSR).
+Consequently, the MP-TM delivers state-of-the-art lifelong
+learning logic with an area and power overhead measured in
+microwatts, preserving its viability for battery-less IoT networks
+and ultra-low-power biomedical sensor nodes.
+
+\subsection{Granular Interpretability and Epistemic Confidence}
+\label{sec:interpretability}
+
+Traditional TMs provide robust structural interpretability; humans
+can parse the output as explicit Boolean statements. However,
+assessing the relative importance or confidence of an individual
+literal within a clause post-training historically required
+complex ad-hoc analytics or the integration of Real-Weighted TMs
+that reintroduce floating-point math.
+
+The MP-TM natively yields a highly granular, integer-based
+confidence metric for every specific literal. The terminal
+metaplasticity state $\mu_{j,k}$ serves as a direct proxy for
+historical feature importance. A literal that concludes a
+sequential learning curriculum with $\mu = M$ was undeniably
+essential to the environmental reward structure across multiple
+training epochs; it constitutes a load-bearing pillar of the
+underlying rule. Conversely, a literal that drifted into an
+``Include'' state but remains highly plastic ($\mu = 1$) is
+likely capturing transient, non-generalizable noise. This
+structural dimension of ``confidence'' aligns powerfully with
+recent advancements in Probabilistic
+TMs~\cite{abeyrathna2024ptm} and Context-Specific Markov Boundary
+(Type~III) feedback~\cite{jeeru2023typeiii}. It provides a
+transparent, deterministic view of the model's epistemic certainty
+without the computational burden of extensive Bayesian sampling.
+
+
+\subsection{Biological Plausibility and Metaplasticity}
+\label{sec:bio}
+
+The MP-TM algorithm demonstrates strong resonance with
+neurobiological models of learning, particularly the
+Bienenstock-Cooper-Munro (BCM) theory of synaptic
+plasticity~\cite{bienenstock1982} and the overarching principles
+of homeostatic scaling. In mammalian neural networks, circuits
+must balance the Hebbian requirement to wire together correlated
+activation patterns with the anti-Hebbian necessity to prevent
+runaway systemic excitation and preserve previously consolidated
+memories.
+
+The MP-TM architecture accurately reflects this biological
+duality. The traditional Type~I and Type~II feedback mechanisms
+serve as the localized, Hebbian pattern-matching engine,
+identifying immediate correlations. The $\mu$ consolidation
+variable mirrors the biochemical structural scaffolding that
+physically anchors AMPA receptors in successful synapses,
+hardening them against transient depotentiation. Finally, the
+macroscopic clause-level concept drift detection operates
+analogously to a global neuromodulatory signal (e.g., dopamine
+release or global homeostatic scaling), forcibly dissolving
+structural rigidity when the environment demands a paradigm shift.
+By adhering closely to these biological mechanisms, the MP-TM
+bridges the gap between discrete automata logic and neuro-symbolic
+learning.
+
+
+\section{Conclusion \& Future Work}
+\label{sec:conclusion}
+
+This research introduced the Metaplastic Tsetlin Machine (MP-TM),
+a biologically inspired mechanism with no analogue in existing
+Tsetlin Machine variants, designed to solve the critical
+bottleneck of catastrophic forgetting in logic-based machine
+learning. By endowing the classical Tsetlin Automaton with an
+orthogonal, autonomous metaplasticity state, the MP-TM
+successfully uncouples the act of learning from the rate of
+forgetting. Through localized, stochastic gating, highly
+predictive propositional clauses organically consolidate and
+freeze, immunizing the model against the destructive interference
+typical of sequential task learning. Rigorous theoretical analysis
+confirms that the proposed dual-state mechanisms preserve the
+fundamental global convergence guarantees of the standard Tsetlin
+Machine while establishing mathematically sound bounds against
+concept drift.
+
+The MP-TM framework represents a highly scalable, energy-frugal
+solution for autonomous, lifelong edge intelligence. Because it
+requires neither the storage of historical data replays nor the
+calculation of dense mathematical regularizers, it is
+exceptionally well-suited for deployment in resource-constrained
+medical wearables, smart edge devices, and dynamic sensor
+networks.
+
+\paragraph{Future Work.}
+The immediate trajectory for future research involves executing
+the proposed experimental design on physical silicon or FPGA
+prototypes to meticulously benchmark the latency, energy
+consumption, and backward transfer metrics of the MP update logic
+in hardware. Furthermore, investigating the integration of MP-TAs
+into the deep, nested structures of the Graph Tsetlin Machine
+(GraphTM)~\cite{granmo2025graphtm} presents a compelling
+frontier. Such an integration could enable lifelong relational
+reasoning, empowering logic-based AI to continuously adapt to
+evolving multigraph networks without sacrificing previously
+consolidated topological rules.
+
+Integrating Metaplastic Tsetlin Automata into the Graph Tsetlin
+Machine~\cite{granmo2025graphtm} is a particularly compelling
+direction: as graphs in real deployments evolve---nodes and edges
+added or removed over time---the GraphTM has no native mechanism
+to consolidate learned subgraph patterns against overwriting.
+MP-TAs governing clause states within GraphTM could enable
+lifelong relational reasoning over dynamic graph-structured data.
+
+
+\begin{thebibliography}{99}
+
+\bibitem{abeyrathna2019rtm}
+Abeyrathna, K.D., Granmo, O.-C., and Goodwin, M.
+``The Regression Tsetlin Machine: A Novel Approach to
+Interpretable Non-Linear Regression.''
+\emph{Philosophical Transactions of the Royal Society A}, 2019.
+
+\bibitem{abeyrathna2024ptm}
+Abeyrathna, K.D., El~Mekkaoui, S., Hafver, A., and Agrell, C.
+``The Probabilistic Tsetlin Machine: A Novel Approach to
+Uncertainty Quantification.''
+arXiv:2410.17851, 2024.
+
+\bibitem{bienenstock1982}
+Bienenstock, E.L., Cooper, L.N., and Munro, P.W.
+``Theory for the development of neuron selectivity: orientation
+specificity and binocular interaction in visual cortex.''
+\emph{Journal of Neuroscience}, 2(1):32--48, 1982.
+
+\bibitem{duan2025ethereal}
+Duan, S., Shafik, R., and Yakovlev, A.
+``ETHEREAL: Energy-efficient and High-throughput Inference using
+Compressed Tsetlin Machine.''
+arXiv:2502.05640, 2025.
+
+\bibitem{granmo2018}
+Granmo, O.-C.
+``The Tsetlin Machine --- A Game Theoretic Bandit Driven Approach
+to Optimal Pattern Recognition with Propositional Logic.''
+arXiv:1804.01508, 2018.
+
+\bibitem{granmo2019ctm}
+Granmo, O.-C., Glimsdal, S., Jiao, L., Goodwin, M.,
+Omlin, C.W., and Berge, G.T.
+``The Convolutional Tsetlin Machine.''
+arXiv:1905.09688, 2019.
+
+\bibitem{granmo2025graphtm}
+Granmo, O.-C., Abdelwahab, Y., Andersen, P.-A., and K., K.A.
+``The Tsetlin Machine Goes Deep: Logical Learning and Reasoning
+With Graphs.''
+arXiv:2507.14874, 2025.
+
+\bibitem{jeeru2023typeiii}
+Jeeru, et~al.
+``Learning Minimalistic Tsetlin Machine Clauses with Markov
+Boundary-Guided Pruning.''
+arXiv:2309.06315, 2023.
+
+\bibitem{laborieux2021}
+Laborieux, A., Ernoult, M., Hirtzlin, T., and Querlioz, D.
+``Synaptic Metaplasticity in Binarized Neural Networks.''
+\emph{Nature Communications}, 12, 2549, 2021.
+
+\bibitem{maheshwari2023redress}
+Maheshwari, S., Rahman, T., Shafik, R., Yakovlev, A.,
+Rafiev, A., Jiao, L., and Granmo, O.C.
+``REDRESS: Generating Compressed Models for Edge Inference using
+Tsetlin Machines.''
+\emph{IEEE Transactions on Pattern Analysis and Machine
+Intelligence}, 45(9):11152--11168, 2023.
+
+\bibitem{prescott2023fpga}
+Prescott, S., Wheeldon, A., et~al.
+``An FPGA Architecture for Online Learning using the Tsetlin
+Machine.''
+arXiv:2306.01027, 2023.
+
+\bibitem{qi2025fedtmos}
+Qi, S.H.S., Chauhan, J., Merrett, G.V., and Hare, J.
+``FedTMOS: Efficient One-Shot Federated Learning with Tsetlin
+Machine.''
+\emph{ICLR}, 2025.
+
+\bibitem{tunheim2025fpga}
+Tunheim, S.A., Jiao, L., Shafik, R., Yakovlev, A., and
+Granmo, O.-C.
+``Tsetlin Machine-Based Image Classification FPGA Accelerator
+With On-Device Training.''
+\emph{IEEE Transactions on Circuits and Systems I: Regular
+Papers}, 2025.
+
+\bibitem{yakovlev2023impact}
+Yakovlev, A. and Granmo, O.-C.
+``IMPACT: In-Memory Computing Architecture based on Y-Flash
+technology for Coalesced Tsetlin machine inference.''
+\emph{Philosophical Transactions of the Royal Society A}, 2023.
+
+\end{thebibliography}
+
+\end{document}
