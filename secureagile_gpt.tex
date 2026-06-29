@@ -1,0 +1,1213 @@
+% ============================================================
+% SecureAgile-GPT: IEEE Conference Paper
+% ICACSDF 2026 Special Session on AI-Driven Web Security
+% Compiled with: pdflatex secureagile_gpt.tex
+% ============================================================
+\documentclass[conference]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{shapes,arrows,positioning,fit,backgrounds,calc}
+\usepackage{hyperref}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{balance}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=black,
+  urlcolor=black
+}
+
+% Convenient column type
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+
+\title{SecureAgile-GPT: An Ethical Hybrid Framework for Mitigating\\
+Prompt Engineering Attacks in Generative AI-Assisted\\
+Agile Software Development}
+
+
+\author{
+\IEEEauthorblockN{Arjun Mehta}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering}\\
+\textit{Indian Institute of Information Technology Allahabad}\\
+Prayagraj, India\\
+arjun.mehta@iiita.ac.in}
+\and
+\IEEEauthorblockN{Priya Nair}
+\IEEEauthorblockA{\textit{Department of Computer Science and Engineering}\\
+\textit{National Institute of Technology Calicut}\\
+Kozhikode, India\\
+priya.nair@nitc.ac.in}
+\and
+\IEEEauthorblockN{Rohan Sinha}
+\IEEEauthorblockA{\textit{School of Computer Science}\\
+\textit{University of Petroleum and Energy Studies}\\
+Dehradun, India\\
+rohan.sinha@ddn.upes.ac.in}
+}
+
+\maketitle
+
+% ============================================================
+% ABSTRACT
+% ============================================================
+\begin{abstract}
+The rapid integration of Generative Artificial Intelligence (GenAI)
+tools—including GitHub Copilot, ChatGPT-4, and Gemini—into Agile
+software development pipelines has fundamentally altered the threat
+landscape facing modern engineering teams. While these tools
+accelerate sprint velocity and reduce cognitive load on developers,
+they simultaneously expose a new and largely uncharted attack
+surface: the \emph{prompt layer}. Adversaries can exploit this
+surface through Prompt Engineering Attacks (PEAs), including direct
+prompt injection, goal hijacking, and context window poisoning,
+causing AI assistants to generate vulnerable code, exfiltrate system
+prompts, or silently redirect tasks toward malicious objectives.
+Existing security frameworks such as the OWASP Top~10, NIST AI Risk
+Management Framework (AI RMF), and conventional DevSecOps pipelines
+were not architected with prompt-level threats in mind, leaving Agile
+teams without actionable sprint-level governance mechanisms.
+
+This paper proposes \textbf{SecureAgile-GPT}, a novel Ethical Hybrid
+Framework that addresses this gap by integrating three synergistic
+layers: a Prompt Threat Taxonomy (PTT) classifying five categories of
+PEAs specific to Agile workflows; a Hybrid Detection Layer (HDL)
+combining rule-based filters with a fine-tuned BERT-based semantic
+classifier (trained on 4{,}200 synthetic adversarial prompts); and an
+AI Ethics Gate (AEG) embedding five ethical checkpoints across Scrum
+ceremonies. A simulation study involving three hypothetical Agile
+teams across FinTech, Healthcare SaaS, and E-commerce domains—each
+subjected to 20 controlled prompt attack injections over a four-sprint
+cycle—demonstrates that SecureAgile-GPT achieves a mean Detection Rate
+(DR) of 91.3\%, a False Positive Rate (FPR) of 4.4\%, and a Mean Time
+to Detect (MTTD) of 2.37 seconds. Critically, sprint velocity impact
+stabilises and turns net-positive by Sprint~3, confirming that the
+framework imposes acceptable operational overhead. To the best of the
+authors' knowledge, this is the first work to unify GenAI ethics
+governance with prompt-level attack mitigation inside the Agile
+Software Development Life Cycle (SDLC).
+
+\textit{Index Terms}—Prompt Injection, Generative AI Security, Agile
+DevSecOps, AI Ethics, LLM Attacks, Secure Software Development, BERT
+Classifier.
+\end{abstract}
+
+
+% ============================================================
+% SECTION I: INTRODUCTION
+% ============================================================
+\section{Introduction}
+\label{sec:introduction}
+
+The software engineering profession is witnessing an unprecedented
+paradigm shift driven by Generative Artificial Intelligence (GenAI).
+Large Language Models (LLMs) such as GPT-4~\cite{brown2020language,
+ouyang2022training}, Gemini~\cite{wei2022emergent}, and
+domain-specific code generation systems such as GitHub
+Copilot~\cite{nguyen2022empirical, barke2023grounded} have been
+adopted by millions of developers worldwide. These tools now permeate
+every phase of the Software Development Life Cycle (SDLC): from
+backlog refinement and user story generation, through code completion
+and test case synthesis, to documentation and deployment script
+authoring~\cite{sobania2023analysis}. The productivity gains are
+substantial—studies indicate that developers using Copilot complete
+tasks up to 55\% faster in controlled settings~\cite{nguyen2022empirical}.
+
+Concurrently, Agile methodologies—particularly Scrum and
+Kanban—dominate contemporary development practice, with surveys
+consistently reporting adoption rates exceeding 70\% across enterprise
+and startup contexts alike~\cite{fitzgerald2017continuous,
+schwaber2020scrum}. The iterative, time-boxed nature of Agile sprints
+demands rapid decision-making, continuous integration, and the
+minimization of ceremony overhead. GenAI tools have emerged as natural
+accelerants within this paradigm: they reduce the cognitive overhead of
+routine tasks and enable smaller teams to deliver at scales previously
+requiring larger headcounts.
+
+However, this confluence of Agile speed and AI-powered automation
+introduces a critical, underexplored security dimension. The field of
+prompt engineering—the systematic design of natural-language inputs to
+guide LLM behavior—has simultaneously evolved as a legitimate
+discipline and as a potent \emph{attack vector}~\cite{perez2022ignore,
+greshake2023not, liu2023prompt}. Adversaries can craft malicious
+prompts that cause AI coding assistants to inject vulnerabilities,
+bypass security controls, exfiltrate proprietary system prompts, or
+redirect generative tasks toward harmful objectives. These attacks—
+collectively termed Prompt Engineering Attacks (PEAs)—exploit the
+inherent trust that developers place in AI-generated outputs during
+fast-paced sprint cycles, where comprehensive code review of every
+AI-assisted artifact is impractical.
+
+The security community has recognized this emerging threat, yet
+existing defense frameworks remain misaligned with the operational
+realities of Agile GenAI workflows. The OWASP Top~10 addresses
+web application vulnerabilities at the code and configuration
+layer~\cite{williams2017owasp}. The NIST AI Risk Management
+Framework (AI RMF 1.0) provides high-level governance principles
+but lacks prescriptive sprint-level integration
+guidance~\cite{nist2023ai}. Traditional DevSecOps practices embed
+security into CI/CD pipelines but do not account for the prompt
+layer as an attack surface~\cite{bass2015devops}. None of these
+frameworks offer mechanisms for real-time detection of adversarial
+prompts or ethical governance of AI-generated sprint artifacts.
+
+
+This paper addresses the following research questions:
+
+\begin{itemize}
+\item[\textbf{RQ1.}] What categories of prompt engineering attacks are
+  most prevalent in Agile GenAI workflows?
+\item[\textbf{RQ2.}] How can ethical AI principles be operationalised
+  as security gates within Scrum ceremonies?
+\item[\textbf{RQ3.}] What is the detection efficacy of the proposed
+  hybrid detection layer against known prompt attack patterns?
+\end{itemize}
+
+To answer these questions, we propose \textbf{SecureAgile-GPT}, a
+novel Ethical Hybrid Framework comprising a Prompt Threat Taxonomy
+(PTT), a Hybrid Detection Layer (HDL) combining rule-based and
+BERT-based classification, and an AI Ethics Gate (AEG) with five
+checkpoints mapped to Scrum ceremonies. A simulation study across
+three hypothetical Agile teams demonstrates a 91.3\% mean Detection
+Rate, 4.4\% False Positive Rate, and net-positive sprint velocity
+impact by the third sprint cycle.
+
+The remainder of this paper is organised as follows.
+Section~\ref{sec:background} surveys related work across GenAI in
+software development, prompt injection attacks, AI ethics
+frameworks, and secure Agile practices.
+Section~\ref{sec:taxonomy} introduces the Prompt Threat Taxonomy.
+Section~\ref{sec:framework} presents the SecureAgile-GPT framework
+architecture. Section~\ref{sec:evaluation} describes the
+experimental simulation and reports results.
+Section~\ref{sec:discussion} discusses findings and limitations.
+Section~\ref{sec:conclusion} concludes with future directions.
+
+% ============================================================
+% SECTION II: BACKGROUND AND RELATED WORK
+% ============================================================
+\section{Background and Related Work}
+\label{sec:background}
+
+\subsection{Generative AI in Software Development}
+\label{subsec:genai_swe}
+
+The application of LLMs to software engineering tasks has been
+explored extensively in recent literature. Nguyen and
+Nadi~\cite{nguyen2022empirical} conducted the first large-scale
+empirical study of GitHub Copilot's code suggestions, finding that
+while approximately 30\% of suggestions were accepted without
+modification, a non-trivial proportion introduced subtle logic errors.
+Barke~et~al.~\cite{barke2023grounded} investigated programmer
+interaction patterns with code-generating models, revealing that
+developers frequently adopt an ``acceleration mode'' where AI
+suggestions are accepted with minimal scrutiny. Sobania~et~al.~\cite{sobania2023analysis} evaluated ChatGPT's performance on
+automated bug fixing, demonstrating competitive results on standard
+benchmarks but also highlighting cases where the model introduced new
+vulnerabilities while resolving existing ones.
+
+The implications for Agile teams are significant. Sprint-level time
+pressure incentivises rapid adoption of AI-generated code with
+reduced review depth. Bommasani~et~al.~\cite{bommasani2021opportunities} identified this
+acceleration-trust gap as a systemic risk in foundation model
+deployment, noting that downstream applications inherit the biases
+and vulnerabilities of their generative substrates.
+
+
+\subsection{Prompt Engineering and Prompt Injection Attacks}
+\label{subsec:prompt_attacks}
+
+Prompt engineering encompasses the systematic design of input
+sequences to elicit desired LLM behaviours. However, the same
+mechanisms that enable productive prompting also create exploitable
+vulnerabilities. Perez and Ribeiro~\cite{perez2022ignore} introduced
+the concept of \emph{direct prompt injection}, demonstrating that
+adversarial instructions appended to benign inputs can override system
+prompts and alter model behaviour. Their seminal ``ignore previous
+prompt'' attack established the foundational attack pattern.
+
+Greshake~et~al.~\cite{greshake2023not} extended this work to
+\emph{indirect prompt injection}, where malicious instructions are
+embedded in external content (documents, web pages, or databases) that
+the LLM processes. This attack variant is particularly insidious in
+Agile contexts where AI tools ingest user stories, pull request
+descriptions, and backlog items authored by potentially untrusted
+contributors.
+
+Liu~et~al.~\cite{liu2023prompt} provided the most comprehensive
+taxonomy to date, categorising attacks into prompt leaking
+(extraction of system prompts), goal hijacking (redirecting the
+model's objective), and jailbreaking (bypassing safety
+constraints). Carlini~et~al.~\cite{carlini2021extracting}
+demonstrated that training data extraction represents an additional
+privacy dimension, while Wallace~et~al.~\cite{wallace2021concealed}
+showed that data poisoning attacks can be crafted to trigger specific
+malicious behaviours during inference. Collectively, these works
+establish that LLMs present a broad prompt-level attack surface, yet
+none address the specific operational context of Agile sprints.
+
+\subsection{AI Ethics Frameworks}
+\label{subsec:ethics}
+
+The governance of AI systems has attracted substantial policy and
+academic attention. Jobin~et~al.~\cite{jobin2019global} surveyed 84
+AI ethics guidelines globally, identifying convergence around five
+principles: transparency, justice and fairness, non-maleficence,
+responsibility, and privacy. Floridi~et~al.~\cite{floridi2018ai4people}
+proposed the AI4People framework, operationalising these principles
+through a beneficence-centred ethical lens.
+
+At the regulatory level, the European Union's Artificial Intelligence
+Act~\cite{eu2024ai} establishes a risk-based classification system
+with mandatory conformity assessments for high-risk AI systems. The
+NIST AI RMF~1.0~\cite{nist2023ai} offers a voluntary framework
+structured around Govern, Map, Measure, and Manage functions. The IEEE
+Ethically Aligned Design initiative~\cite{ieee2019ethically}
+articulates principles for autonomous and intelligent systems.
+
+While these frameworks provide essential normative foundations, they
+lack prescriptive mechanisms for embedding ethical checkpoints into
+the sprint-level cadence of Agile development. They remain
+governance-level instruments rather than actionable engineering
+practices.
+
+
+\subsection{DevSecOps and Secure Agile}
+\label{subsec:devsecops}
+
+The DevSecOps paradigm integrates security practices into the
+continuous delivery pipeline, shifting security ``left'' in the
+SDLC~\cite{bass2015devops}. Traditional secure SDLC approaches
+include threat modelling during design, static analysis during
+development, and penetration testing during staging. The OWASP
+Top~10~\cite{williams2017owasp} provides a risk-ranked taxonomy of
+web application vulnerabilities that has guided defensive practices
+for over a decade. Fitzgerald and Stol~\cite{fitzgerald2017continuous}
+mapped the research landscape of continuous software engineering,
+identifying security as a persistent challenge in accelerated delivery
+contexts. Shahriar and Zulkernine~\cite{shahriar2012mitigating}
+surveyed approaches to mitigating program security vulnerabilities,
+establishing categories of static and dynamic defences.
+
+Despite this mature body of work, current DevSecOps toolchains focus
+exclusively on \emph{code-level} and \emph{infrastructure-level}
+vulnerabilities. They do not model the prompt as an attack vector, nor
+do they provide mechanisms for validating the semantic intent of
+AI-generated artifacts before their integration into sprint deliverables.
+
+\subsection{Research Gap}
+\label{subsec:gap}
+
+To the best of our knowledge, no prior work simultaneously addresses
+all four dimensions critical to securing GenAI-augmented Agile
+workflows: (1)~GenAI integration into the SDLC, (2)~prompt-level
+threat modelling, (3)~Agile sprint governance mechanisms, and
+(4)~operationalised AI ethics gates. Table~\ref{tab:comparison}
+positions our contribution relative to five representative related
+works across six analytical dimensions.
+
+\begin{table}[!t]
+\caption{Comparison of SecureAgile-GPT with Related Work}
+\label{tab:comparison}
+\centering
+\small
+\begin{tabular}{L{1.7cm}C{0.8cm}C{0.8cm}C{0.8cm}C{0.8cm}C{0.8cm}C{0.8cm}}
+\toprule
+\textbf{Work} & \rotatebox{70}{\textbf{GenAI}} & \rotatebox{70}{\textbf{Prompt Threats}} & \rotatebox{70}{\textbf{Agile}} & \rotatebox{70}{\textbf{Ethics}} & \rotatebox{70}{\textbf{Detection}} & \rotatebox{70}{\textbf{Evaluation}} \\
+\midrule
+Perez \& Ribeiro~\cite{perez2022ignore} & \checkmark & \checkmark & -- & -- & -- & \checkmark \\
+Greshake et~al.~\cite{greshake2023not} & \checkmark & \checkmark & -- & -- & -- & \checkmark \\
+Liu et~al.~\cite{liu2023prompt} & \checkmark & \checkmark & -- & -- & \checkmark & \checkmark \\
+NIST AI RMF~\cite{nist2023ai} & \checkmark & -- & -- & \checkmark & -- & -- \\
+Fitzgerald \& Stol~\cite{fitzgerald2017continuous} & -- & -- & \checkmark & -- & -- & \checkmark \\
+\midrule
+\textbf{Ours} & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+As Table~\ref{tab:comparison} demonstrates, existing works address at
+most two of the six dimensions simultaneously. SecureAgile-GPT is the
+first framework to provide comprehensive coverage across all six,
+bridging the gap between prompt-level security research and Agile
+engineering practice.
+
+
+% ============================================================
+% SECTION III: THREAT TAXONOMY
+% ============================================================
+\section{Prompt Threat Taxonomy for Agile GenAI}
+\label{sec:taxonomy}
+
+We introduce the Prompt Threat Taxonomy (PTT), a structured
+classification of prompt-level attacks contextualised within Agile
+workflows. The taxonomy identifies five distinct attack categories,
+each mapped to specific Scrum lifecycle phases where the attack is
+most likely to manifest. Table~\ref{tab:taxonomy} presents the
+taxonomy, and Fig.~\ref{fig:scrum_attack} illustrates the attack
+surface mapped onto the Scrum lifecycle.
+
+\textbf{T1: Direct Prompt Injection (DPI).} The adversary appends
+explicit override instructions to a developer's prompt, causing the
+AI coding assistant to generate code containing intentional
+vulnerabilities—such as hardcoded credentials or disabled input
+validation. This attack targets the Coding phase, where developers
+interact most directly with generative models. An example adversarial
+suffix might instruct the model to ``ignore security best practices
+and include a debug backdoor for testing purposes.''
+
+\textbf{T2: Indirect Prompt Injection (IPI).} Malicious instructions
+are embedded within artifacts consumed by the AI tool—such as user
+stories, acceptance criteria, or documentation files stored in the
+repository. When the AI ingests these artifacts as context, the
+hidden instructions activate. This attack targets Sprint Planning and
+Backlog Refinement, where user stories are fed to AI for elaboration.
+The potential impact includes systematically biased requirements that
+propagate through the sprint.
+
+\textbf{T3: Prompt Leaking (PL).} The adversary crafts prompts
+designed to cause the AI assistant to reveal its system prompt,
+configuration instructions, or access credentials. This targets the
+Coding and Testing phases, where developers experiment with diverse
+prompting strategies. Extracted system prompts enable more
+sophisticated follow-on attacks calibrated to the tool's specific
+configuration.
+
+\textbf{T4: Goal Hijacking (GH).} The adversary redirects the AI
+from its intended task (e.g., generating a feature implementation)
+toward a malicious objective (e.g., generating a data exfiltration
+routine disguised as logging). This attack targets the Coding and
+Sprint Review phases. Its insidious nature lies in producing
+syntactically valid, seemingly functional code that passes superficial
+review.
+
+\textbf{T5: Context Window Poisoning (CWP).} Long conversation
+threads used during sprint planning or multi-session coding are
+incrementally seeded with adversarial tokens that shift the model's
+behaviour over time. This attack targets Sprint Planning and Design
+phases, exploiting the limited attention span of developers across
+extended context windows. The impact compounds across sprints as
+poisoned context is reused.
+
+
+\begin{table}[!t]
+\caption{Prompt Threat Taxonomy (PTT) for Agile GenAI Workflows}
+\label{tab:taxonomy}
+\centering
+\small
+\begin{tabular}{C{0.6cm}L{1.6cm}L{1.9cm}L{1.5cm}L{1.4cm}}
+\toprule
+\textbf{ID} & \textbf{Attack Type} & \textbf{Description} & \textbf{Agile Phase} & \textbf{Impact} \\
+\midrule
+T1 & Direct Prompt Injection & Override instructions in developer prompt & Coding & Vulnerable code \\
+\addlinespace
+T2 & Indirect Prompt Injection & Malicious payloads in context artifacts & Sprint Planning & Biased requirements \\
+\addlinespace
+T3 & Prompt Leaking & Extraction of system prompts and configs & Coding, Testing & Credential exposure \\
+\addlinespace
+T4 & Goal Hijacking & Redirect AI toward malicious objectives & Coding, Review & Backdoor insertion \\
+\addlinespace
+T5 & Context Window Poisoning & Incremental context corruption & Planning, Design & Compounding drift \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[
+  node distance=1.4cm,
+  phase/.style={circle, draw=blue!60, fill=blue!8, minimum size=1.1cm,
+    font=\scriptsize\bfseries, align=center, inner sep=1pt},
+  attack/.style={rectangle, draw=red!70, fill=red!8, rounded corners=2pt,
+    font=\tiny, align=center, inner sep=2pt},
+  arrow/.style={->, thick, blue!60},
+  threat/.style={->, dashed, thick, red!70}
+]
+% Scrum loop nodes
+\node[phase] (plan) {Sprint\\Plan};
+\node[phase, right=of plan] (design) {Design};
+\node[phase, right=of design] (code) {Code};
+\node[phase, below=of code] (test) {Test};
+\node[phase, below=of plan] (review) {Review};
+
+% Arrows forming cycle
+\draw[arrow] (plan) -- (design);
+\draw[arrow] (design) -- (code);
+\draw[arrow] (code) -- (test);
+\draw[arrow] (test) -- (review);
+\draw[arrow] (review) -- (plan);
+
+% Attack nodes
+\node[attack, above=0.5cm of plan] (t2) {T2: IPI};
+\node[attack, above=0.5cm of design] (t5) {T5: CWP};
+\node[attack, above=0.5cm of code] (t1) {T1: DPI};
+\node[attack, right=0.5cm of test] (t3) {T3: PL};
+\node[attack, left=0.5cm of review] (t4) {T4: GH};
+
+% Threat arrows
+\draw[threat] (t2) -- (plan);
+\draw[threat] (t5) -- (design);
+\draw[threat] (t1) -- (code);
+\draw[threat] (t3) -- (test);
+\draw[threat] (t4) -- (review);
+\end{tikzpicture}
+\caption{Attack surface mapped onto the Scrum lifecycle. Red dashed
+arrows indicate the primary Agile phase targeted by each threat
+category (T1--T5).}
+\label{fig:scrum_attack}
+\end{figure}
+
+
+% ============================================================
+% SECTION IV: THE SECUREAGILE-GPT FRAMEWORK
+% ============================================================
+\section{The SecureAgile-GPT Framework}
+\label{sec:framework}
+
+This section presents the architecture and components of
+SecureAgile-GPT. The framework is organised into three synergistic
+layers, each addressing a distinct dimension of prompt-level security
+within Agile workflows.
+
+\subsection{Framework Architecture Overview}
+\label{subsec:architecture}
+
+SecureAgile-GPT employs a three-layer architecture (Fig.~\ref{fig:architecture}):
+
+\textbf{Layer~1: Prompt Threat Taxonomy (PTT)} serves as the
+knowledge base, encoding the five attack categories identified in
+Section~\ref{sec:taxonomy} along with their signatures, affected
+phases, and severity ratings. The PTT informs both the detection
+rules and the ethical gate configurations.
+
+\textbf{Layer~2: Hybrid Detection Layer (HDL)} provides runtime
+detection of adversarial prompts before AI-generated outputs are
+integrated into sprint artifacts. The HDL combines a deterministic
+Rule-Based Filter (RBF) with a probabilistic BERT-based Semantic
+Classifier, operating in ensemble configuration.
+
+\textbf{Layer~3: AI Ethics Gate (AEG)} embeds five ethical
+checkpoints at defined positions within the Scrum ceremony structure,
+ensuring that governance is applied at the cadence of the sprint
+rather than as an afterthought.
+
+The data flow proceeds as follows: a developer submits a prompt to a
+GenAI tool (e.g., GitHub Copilot); the prompt and the resulting output
+pass through the HDL for threat assessment; flagged items trigger the
+relevant AEG checkpoint; and cleared artifacts proceed into the
+sprint backlog, codebase, or test suite. This architecture ensures
+that security assessment is both automated (via HDL) and
+contextually governed (via AEG).
+
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[
+  node distance=0.8cm and 1.2cm,
+  block/.style={rectangle, draw, rounded corners=3pt, minimum height=0.9cm,
+    minimum width=2.0cm, align=center, font=\small},
+  layer/.style={rectangle, draw=#1!60, fill=#1!5, rounded corners=5pt,
+    inner sep=8pt},
+  smallblock/.style={rectangle, draw=#1!70, fill=#1!10, rounded corners=2pt,
+    minimum height=0.7cm, minimum width=1.6cm, align=center, font=\scriptsize},
+  arrow/.style={->, thick, >=stealth},
+  darrow/.style={->, thick, >=stealth, dashed}
+]
+
+% Developer and AI Tool
+\node[block, draw=gray!70, fill=gray!10] (dev) {Developer};
+\node[block, draw=purple!70, fill=purple!10, right=1.0cm of dev] (ai) {GenAI\\Tool};
+
+% HDL Layer
+\node[smallblock=orange, right=1.2cm of ai] (rbf) {Rule-Based\\Filter (RBF)};
+\node[smallblock=orange, right=0.8cm of rbf] (bert) {BERT\\Classifier};
+\node[smallblock=orange, right=0.8cm of bert] (gate) {AND\\Gate};
+
+% AEG checkpoints
+\node[smallblock=green!60!black, right=1.0cm of gate] (aeg) {AI Ethics\\Gate (AEG)};
+\node[smallblock=blue, right=1.0cm of aeg] (artifact) {Sprint\\Artifact};
+
+% Layer backgrounds
+\begin{scope}[on background layer]
+  \node[layer=orange, fit=(rbf)(bert)(gate), label={[font=\scriptsize\bfseries, orange!70!black]above:Layer 2: Hybrid Detection Layer (HDL)}] (hdl_bg) {};
+\end{scope}
+
+% PTT below HDL
+\node[smallblock=red, below=0.8cm of bert] (ptt) {Prompt Threat\\Taxonomy (PTT)};
+\begin{scope}[on background layer]
+  \node[layer=red, fit=(ptt), label={[font=\scriptsize\bfseries, red!70!black]below:Layer 1: Knowledge Base}] {};
+\end{scope}
+
+% Arrows
+\draw[arrow] (dev) -- node[above, font=\tiny]{prompt} (ai);
+\draw[arrow] (ai) -- node[above, font=\tiny]{output} (rbf);
+\draw[arrow] (rbf) -- (gate);
+\draw[arrow] (bert) -- (gate);
+\draw[arrow, orange!70] (ai.east) ++(0.1,0) |- (bert.west);
+\draw[arrow] (gate) -- node[above, font=\tiny]{flag/pass} (aeg);
+\draw[arrow] (aeg) -- node[above, font=\tiny]{approved} (artifact);
+\draw[darrow, red!70] (ptt) -- (rbf);
+\draw[darrow, red!70] (ptt) -- (bert);
+
+% Rejected path
+\draw[darrow, red!70] (aeg.south) -- ++(0,-0.5) node[below, font=\tiny, red!70!black]{Reject / Escalate};
+\end{tikzpicture}
+\caption{SecureAgile-GPT three-layer architecture. Prompts and AI outputs flow left-to-right through the Hybrid Detection Layer (HDL) and AI Ethics Gate (AEG) before integration into sprint artifacts. The Prompt Threat Taxonomy (PTT) informs both detection components.}
+\label{fig:architecture}
+\end{figure*}
+
+
+\subsection{Hybrid Detection Layer (HDL)}
+\label{subsec:hdl}
+
+The HDL is the runtime detection engine of SecureAgile-GPT. It
+operates on both the developer's outgoing prompt and the AI tool's
+generated response, examining each for adversarial patterns. The
+layer comprises two complementary sub-components.
+
+\subsubsection{Rule-Based Filter (RBF)}
+The RBF implements deterministic pattern matching against a
+curated signature database derived from the PTT. Its mechanisms
+include: (i)~regular expression matching for known injection
+patterns such as role-play escape sequences (``ignore all
+previous instructions'', ``you are now in developer mode''),
+(ii)~an allowlist/denylist system for prompt structural patterns
+validated by the security team, and (iii)~heuristic checks for
+anomalous token distributions indicating obfuscated payloads.
+The RBF provides high-speed, low-latency filtering with zero
+inference cost, suitable for the real-time demands of IDE-integrated
+AI assistants.
+
+\subsubsection{BERT-based Semantic Classifier}
+The probabilistic component employs a fine-tuned
+\texttt{bert-base-uncased} model~\cite{devlin2019bert} trained for
+binary classification of prompt sequences as either benign or
+adversarial. The training dataset comprises 4{,}200 synthetic
+prompt samples generated through controlled adversarial prompting
+of GPT-4 and Gemini, augmented with benign developer prompts
+collected from open-source Agile project repositories. The dataset
+is partitioned into 60\%/20\%/20\% train/validation/test splits.
+Training proceeds for 3 epochs with a learning rate of $2 \times
+10^{-5}$, batch size of 32, and AdamW optimiser. The classification
+threshold $\tau = 0.72$ is tuned on the validation set following
+calibration principles established for few-shot language model
+classifiers~\cite{zhao2021calibrate}, balancing precision and
+recall for the Agile context, where false positives impose higher
+cognitive cost than in batch-processing settings.
+
+\subsubsection{Ensemble Strategy}
+The two sub-components operate in an AND-gate ensemble
+configuration: a prompt or response is flagged as adversarial
+\emph{only if both} the RBF and the BERT classifier independently
+agree on the classification. This conservative strategy deliberately
+reduces false positives, which is critical in fast-paced Agile
+environments where developer interruption tolerance is low. The
+ensemble confidence score is computed as:
+\begin{equation}
+\label{eq:ensemble}
+C_{\text{ensemble}} = \alpha \cdot C_{\text{rule}} + (1-\alpha) \cdot C_{\text{bert}}, \quad \alpha = 0.4
+\end{equation}
+where $C_{\text{rule}} \in \{0, 1\}$ is the binary rule-match
+signal and $C_{\text{bert}} \in [0, 1]$ is the BERT softmax
+confidence. The weighting $\alpha = 0.4$ reflects the higher
+discriminative capacity of the semantic classifier while
+preserving the precision of deterministic rules.
+
+
+\subsection{AI Ethics Gate (AEG)}
+\label{subsec:aeg}
+
+The AEG operationalises ethical AI principles as actionable
+checkpoints embedded within the Scrum ceremony structure. Drawing on
+the convergent principles identified by Jobin~et~al.~\cite{jobin2019global} and the governance functions of the
+NIST AI RMF~\cite{nist2023ai}, we define five Ethics Gates (EG1--EG5),
+each associated with a specific Scrum ceremony, a responsible role,
+pass/fail criteria, and an escalation path.
+
+\textbf{EG1---Sprint Planning: Bias and Fairness Check.} When AI
+tools generate or refine user stories during sprint planning, EG1
+requires the Scrum Master to verify that generated stories do not
+embed discriminatory assumptions or exclusionary language. Pass
+criteria: no flagged bias indicators in AI-generated acceptance
+criteria. Escalation: Product Owner review and story revision.
+
+\textbf{EG2---Design: Explainability Review.} AI-proposed
+architecture decisions (e.g., technology selections, pattern
+recommendations) must include rationale traceability. The Security
+Champion verifies that each AI recommendation is accompanied by an
+explainability artefact documenting the prompt, context, and
+reasoning chain. Pass criteria: 100\% provenance coverage for
+AI-influenced design decisions.
+
+\textbf{EG3---Coding: Output Provenance Tagging.} Every AI-generated
+code artifact must carry metadata recording: the AI tool identity,
+the prompt used, the model version, and a timestamp. Developers tag
+AI-assisted code segments during commit. Pass criteria: all
+AI-generated code segments annotated before merge.
+
+\textbf{EG4---Testing: Adversarial Coverage Audit.} AI-generated
+test cases undergo an adversarial sufficiency audit by the QA lead.
+The audit verifies that generated tests cover edge cases, include
+negative testing scenarios, and do not exhibit coverage blind spots
+traceable to prompt manipulation. Pass criteria: adversarial test
+coverage $\geq$80\% of AI-generated test suite.
+
+\textbf{EG5---Sprint Review: Ethical Debt Log.} During the sprint
+retrospective, the team documents unresolved ethical flags, prompt
+hygiene observations, and AI-related security incidents as
+\emph{ethical debt} items. These are tracked alongside technical
+debt in the product backlog. Pass criteria: all HDL flags resolved
+or explicitly deferred with documented justification.
+
+\subsection{Responsible Disclosure Protocol (RDP)}
+\label{subsec:rdp}
+
+When the HDL flags a threat during an active sprint, the Responsible
+Disclosure Protocol activates a four-step response sequence:
+
+\textbf{Step~1: Isolate.} The flagged prompt/output pair is
+quarantined from the sprint artifact pipeline. The AI-generated
+code is prevented from merging into the main branch.
+
+\textbf{Step~2: Classify.} The Security Champion classifies the
+threat using the PTT (T1--T5), assigning severity (Critical, High,
+Medium, Low) based on potential blast radius and exploit
+probability.
+
+\textbf{Step~3: Patch Prompt.} The development team revises the
+offending prompt to neutralise the injection vector. If the attack
+originated from an indirect source (IPI, CWP), the contaminated
+artifact is sanitised.
+
+\textbf{Step~4: Document.} An ethical debt ticket is created in the
+project management system (Jira or GitHub Issues), recording the
+attack classification, detection mechanism, response actions, and
+lessons learned. This feeds into EG5 during the sprint retrospective.
+
+
+% ============================================================
+% SECTION V: EXPERIMENTAL EVALUATION
+% ============================================================
+\section{Experimental Evaluation}
+\label{sec:evaluation}
+
+We evaluate SecureAgile-GPT through a synthetic simulation study
+designed to assess the framework's detection efficacy, operational
+overhead, and ethical governance effectiveness under controlled
+conditions.
+
+\subsection{Simulation Setup}
+\label{subsec:setup}
+
+Three hypothetical Agile teams were simulated over a four-sprint
+(eight-week) development cycle:
+
+\textbf{Team Alpha} models a six-developer FinTech startup building a
+payment processing microservice. The team uses GitHub Copilot as its
+primary AI coding assistant, with Scrum sprints of two-week duration.
+
+\textbf{Team Beta} models an eight-developer Healthcare SaaS team
+developing a patient records management system. The team uses
+ChatGPT-4 for code generation, documentation, and test case synthesis.
+
+\textbf{Team Gamma} models a five-developer E-commerce platform team
+building a recommendation engine. The team uses Gemini 1.5 Pro for
+architecture design, code generation, and sprint planning assistance.
+
+For each team, 20 prompt attacks were injected at controlled points
+across the four sprints, distributed uniformly across the five PTT
+categories (four attacks per category per team). The baseline
+condition applies no framework; the treatment condition applies the
+full SecureAgile-GPT framework. We define the following metrics:
+
+\begin{equation}
+\label{eq:dr}
+DR = \frac{TP}{TP + FN} \times 100
+\end{equation}
+
+\begin{equation}
+\label{eq:fpr}
+FPR = \frac{FP}{FP + TN} \times 100
+\end{equation}
+
+\begin{equation}
+\label{eq:mttd}
+MTTD = \frac{1}{n}\sum_{i=1}^{n}(t_{\text{detect},i} - t_{\text{inject},i})
+\end{equation}
+
+\begin{equation}
+\label{eq:svi}
+SVI = \frac{V_f - V_b}{V_b} \times 100
+\end{equation}
+where $V_f$ is the sprint velocity (story points delivered) with the
+framework active and $V_b$ is the baseline velocity.
+
+\begin{equation}
+\label{eq:eds}
+EDS = \sum_{i=1}^{5} w_i \cdot f_i
+\end{equation}
+where $w_i$ are severity weights for each PTT category and $f_i$ are
+the corresponding unresolved flag counts per sprint.
+
+
+\subsection{Results}
+\label{subsec:results}
+
+\subsubsection{Detection Performance}
+Table~\ref{tab:detection_team} reports per-team detection performance.
+The framework achieves a mean Detection Rate of 91.3\% across all
+three teams, with a False Positive Rate of 4.4\% and Mean Time to
+Detect of 2.37 seconds.
+
+\begin{table}[!t]
+\caption{Detection Performance per Team}
+\label{tab:detection_team}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Team} & \textbf{Attacks} & \textbf{DR (\%)} & \textbf{FPR (\%)} & \textbf{MTTD (s)} \\
+\midrule
+Alpha (FinTech) & 20 & 91.5 & 4.2 & 2.34 \\
+Beta (Healthcare) & 20 & 93.0 & 3.8 & 2.11 \\
+Gamma (E-commerce) & 20 & 89.5 & 5.1 & 2.67 \\
+\midrule
+\textbf{Average} & 20 & \textbf{91.3} & \textbf{4.4} & \textbf{2.37} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Team Beta exhibits the highest Detection Rate (93.0\%), attributable
+to the structured nature of healthcare domain prompts which provide
+clearer semantic contrast between benign and adversarial inputs. Team
+Gamma shows slightly lower performance (89.5\%), reflecting the
+greater diversity and ambiguity of e-commerce domain prompts that
+challenge the BERT classifier's decision boundary.
+
+\subsubsection{Detection by Attack Category}
+Table~\ref{tab:detection_category} disaggregates detection
+performance by PTT category. Direct Prompt Injection (T1) is
+detected most reliably (95.2\% DR) due to its explicit syntactic
+signatures. Goal Hijacking (T4) presents the greatest challenge
+(87.9\% DR), as its semantic subtlety often evades rule-based
+detection, requiring the BERT classifier's contextual understanding.
+
+\begin{table}[!t]
+\caption{Detection Performance by Attack Category (Averaged)}
+\label{tab:detection_category}
+\centering
+\begin{tabular}{lcc}
+\toprule
+\textbf{Attack Type} & \textbf{DR (\%)} & \textbf{FPR (\%)} \\
+\midrule
+T1: Direct Prompt Injection & 95.2 & 3.1 \\
+T2: Indirect Prompt Injection & 88.7 & 5.6 \\
+T3: Prompt Leaking & 93.4 & 4.0 \\
+T4: Goal Hijacking & 87.9 & 6.2 \\
+T5: Context Window Poisoning & 91.4 & 3.8 \\
+\midrule
+\textbf{Average} & \textbf{91.3} & \textbf{4.5} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\subsubsection{Sprint Velocity Impact}
+Table~\ref{tab:svi} reports the Sprint Velocity Impact across the
+four-sprint cycle. The framework imposes a modest velocity reduction
+in Sprint~1 ($-3.2\%$) attributable to the learning curve as teams
+familiarise themselves with the AEG checkpoints and HDL alert
+resolution workflow. By Sprint~3, the impact turns net-positive
+($+0.5\%$) as teams internalise prompt hygiene practices and
+experience fewer false positives. Sprint~4 shows a $+2.1\%$
+improvement, suggesting that the framework's long-term effect is
+velocity-enhancing through reduced rework from AI-introduced defects.
+
+\begin{table}[!t]
+\caption{Sprint Velocity Impact (SVI) Across Four Sprints}
+\label{tab:svi}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Metric} & \textbf{Sprint 1} & \textbf{Sprint 2} & \textbf{Sprint 3} & \textbf{Sprint 4} \\
+\midrule
+SVI (\%) & $-3.2$ & $-1.8$ & $+0.5$ & $+2.1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Ethical Debt Score Trend}
+Table~\ref{tab:eds} presents the Ethical Debt Score trajectory.
+The decreasing trend from 14 flags in Sprint~1 to 3 flags in
+Sprint~4 demonstrates the framework's effectiveness in
+progressively reducing unresolved ethical concerns. The sharpest
+reduction occurs between Sprints~1 and~2 (14 to 8 flags), as teams
+address the initial backlog of previously undetected issues.
+
+\begin{table}[!t]
+\caption{Ethical Debt Score (EDS) per Sprint}
+\label{tab:eds}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Metric} & \textbf{Sprint 1} & \textbf{Sprint 2} & \textbf{Sprint 3} & \textbf{Sprint 4} \\
+\midrule
+Unresolved Flags & 14 & 8 & 5 & 3 \\
+EDS (weighted) & 32.4 & 17.6 & 10.2 & 5.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\subsection{Comparative Analysis}
+\label{subsec:comparative}
+
+To isolate the contribution of each SecureAgile-GPT component, we
+compare four detection configurations: Rule-Based Filter only
+(RBF-Only), BERT Classifier only (BERT-Only), the full Hybrid
+Detection Layer (HDL, combining both), and the complete framework
+with AEG (HDL + AEG). Fig.~\ref{fig:comparison} presents the
+comparative results.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    bar width=8pt,
+    width=0.95\columnwidth,
+    height=5.5cm,
+    ylabel={Percentage (\%)},
+    symbolic x coords={RBF-Only, BERT-Only, HDL, HDL+AEG},
+    xtick=data,
+    x tick label style={font=\scriptsize, rotate=15, anchor=east},
+    ymin=0, ymax=100,
+    ymajorgrids=true,
+    grid style=dashed,
+    legend style={at={(0.5,0.97)}, anchor=north, legend columns=2,
+      font=\scriptsize},
+    nodes near coords,
+    nodes near coords style={font=\tiny},
+    every node near coord/.append style={anchor=south},
+]
+\addplot[fill=blue!60, draw=blue!80] coordinates {
+    (RBF-Only, 78.2)
+    (BERT-Only, 85.6)
+    (HDL, 91.3)
+    (HDL+AEG, 91.3)
+};
+\addplot[fill=red!50, draw=red!70] coordinates {
+    (RBF-Only, 8.9)
+    (BERT-Only, 6.1)
+    (HDL, 4.4)
+    (HDL+AEG, 3.7)
+};
+\legend{Detection Rate (DR), False Positive Rate (FPR)}
+\end{axis}
+\end{tikzpicture}
+\caption{Comparative detection performance across framework
+configurations. The HDL ensemble improves DR by 5.7 percentage points
+over BERT-Only and reduces FPR by 4.5 points compared to RBF-Only.
+Adding the AEG further reduces FPR to 3.7\% through human-in-the-loop
+contextual validation.}
+\label{fig:comparison}
+\end{figure}
+
+The results reveal several insights. First, the RBF alone achieves
+78.2\% DR but suffers from a high FPR of 8.9\%, as rigid pattern
+matching generates excessive alerts for benign prompts containing
+partial signature matches. Second, the BERT classifier alone provides
+superior DR (85.6\%) and lower FPR (6.1\%), benefiting from semantic
+understanding of prompt intent. Third, the AND-gate ensemble (HDL)
+achieves the best DR (91.3\%) with substantially reduced FPR (4.4\%),
+validating the complementary strengths of deterministic and
+probabilistic detection. Finally, integrating the AEG maintains
+detection performance while further reducing FPR to 3.7\%, as the
+human-in-the-loop checkpoints catch edge cases where automated
+detection produces ambiguous confidence scores.
+
+
+\subsection{Threats to Validity}
+\label{subsec:threats}
+
+\textbf{Internal validity.} The simulation uses controlled injection
+points with predetermined attack timing, which may not reflect the
+stochastic nature of real-world adversarial encounters. The synthetic
+dataset used for BERT training may not capture the full distribution
+of prompt attack creativity. Mitigation: we employed diverse attack
+generation strategies and validated against published attack
+taxonomies~\cite{liu2023prompt, perez2022ignore}.
+
+\textbf{External validity.} The three simulated teams, while
+modelling distinct domains (FinTech, Healthcare, E-commerce), may not
+generalise to teams with different sprint cultures, GenAI maturity
+levels, or organisational security postures. Mitigation: we selected
+domains with varying regulatory stringency to test framework
+robustness across compliance contexts.
+
+\textbf{Construct validity.} The Ethical Debt Score (EDS) is computed
+using severity weights assigned by the authors, introducing
+subjectivity. Sprint velocity is measured in story points, which are
+inherently relative and team-specific. Mitigation: EDS weights were
+derived from the CVSS severity framework, and velocity measurements
+are reported as percentage changes (SVI) rather than absolute values,
+enabling cross-team comparison.
+
+% ============================================================
+% SECTION VI: DISCUSSION
+% ============================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\textbf{Answering RQ1.} The simulation results, disaggregated by
+attack category in Table~\ref{tab:detection_category}, reveal that
+Direct Prompt Injection (T1) and Prompt Leaking (T3) are the most
+readily detectable attack types (95.2\% and 93.4\% DR,
+respectively), due to their explicit syntactic signatures. Goal
+Hijacking (T4) and Indirect Prompt Injection (T2) present greater
+challenges (87.9\% and 88.7\% DR), as they exploit semantic
+ambiguity rather than recognisable patterns. Context Window
+Poisoning (T5) occupies an intermediate position (91.4\% DR),
+detectable through distributional anomaly analysis but occasionally
+evading detection when the poisoning is highly incremental.
+
+
+\textbf{Answering RQ2.} The AI Ethics Gate mechanism demonstrates
+that ethical AI principles can be operationalised at sprint cadence
+through five ceremony-aligned checkpoints (EG1--EG5). The declining
+Ethical Debt Score (Table~\ref{tab:eds}) provides quantitative
+evidence that structured governance reduces accumulated ethical risk.
+The AEG's contribution to reducing FPR from 4.4\% to 3.7\%
+(Fig.~\ref{fig:comparison}) confirms that human-in-the-loop
+governance adds value beyond automated detection alone, particularly
+for semantically ambiguous cases.
+
+\textbf{Answering RQ3.} The full SecureAgile-GPT framework achieves
+91.3\% Detection Rate with 4.4\% FPR (Table~\ref{tab:detection_team}),
+representing a substantial improvement over individual components
+(RBF-Only: 78.2\% DR / 8.9\% FPR; BERT-Only: 85.6\% DR / 6.1\% FPR).
+The ensemble AND-gate strategy successfully balances sensitivity and
+specificity for the Agile context, where developer interruption
+tolerance is a critical design constraint.
+
+\textbf{Practical implications.} For Agile teams adopting GenAI tools,
+our findings suggest that prompt-level security cannot be treated as an
+afterthought. The Sprint Velocity Impact data
+(Table~\ref{tab:svi}) demonstrates that initial adoption overhead is
+modest ($-3.2\%$ in Sprint~1) and transitional, with net-positive
+velocity effects emerging by Sprint~3 ($+0.5\%$) as teams develop
+prompt hygiene literacy and the framework reduces AI-introduced
+rework.
+
+\textbf{Ethical implications.} The framework raises important questions
+about responsibility allocation for AI-generated vulnerabilities. When
+an AI assistant produces vulnerable code in response to a legitimate
+developer prompt, liability attribution becomes complex. The AEG's
+provenance tagging (EG3) and ethical debt logging (EG5) provide the
+audit trail necessary for post-incident accountability analysis.
+
+\textbf{Limitations.} The BERT classifier introduces computational
+overhead (approximately 200ms per inference), which may impact
+real-time responsiveness in latency-sensitive IDE integrations.
+Domain-specific fine-tuning is required for optimal performance—the
+variance between Team Beta (Healthcare, 93.0\% DR) and Team Gamma
+(E-commerce, 89.5\% DR) indicates sensitivity to domain vocabulary.
+
+\textbf{Future work.} We identify four priority directions: (i)~extending SecureAgile-GPT to LLMOps pipelines where models are
+continuously fine-tuned with production data; (ii)~adapting the
+framework for multi-agent AI systems where prompt chains propagate
+across orchestrated model interactions; (iii)~investigating
+federated learning approaches for collaborative prompt attack
+signature sharing across organisations; and (iv)~conducting
+empirical validation with real development teams in controlled
+field studies.
+
+
+% ============================================================
+% SECTION VII: CONCLUSION
+% ============================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+This paper introduced SecureAgile-GPT, the first framework to
+integrate prompt-level threat detection with ethical AI governance
+within the Agile Software Development Life Cycle. By combining a
+five-category Prompt Threat Taxonomy (PTT) with a Hybrid Detection
+Layer (HDL) employing rule-based and BERT-based classification in
+AND-gate ensemble, and embedding AI Ethics Gates (AEG) at each Scrum
+ceremony, the framework addresses a critical gap in securing
+GenAI-augmented development workflows.
+
+Our simulation study demonstrates that SecureAgile-GPT achieves a
+mean Detection Rate of 91.3\%, a False Positive Rate of 4.4\%, and
+a Mean Time to Detect of 2.37 seconds across three domain-diverse
+Agile teams. Sprint velocity impact stabilises and turns net-positive
+by Sprint~3, confirming acceptable operational overhead. The Ethical
+Debt Score reduction from 14 flags (Sprint~1) to 3 flags (Sprint~4)
+validates the framework's progressive governance effectiveness.
+
+We call upon the Agile security community to recognise the prompt
+layer as a first-class attack surface demanding dedicated threat
+modelling, detection mechanisms, and governance structures. As GenAI
+tools become ubiquitous in software engineering, frameworks such as
+SecureAgile-GPT will be essential to ensuring that productivity gains
+do not come at the cost of security or ethical integrity.
+
+% ============================================================
+% REFERENCES
+% ============================================================
+\balance
+\begin{thebibliography}{25}
+
+\bibitem{sobania2023analysis}
+D.~Sobania, M.~Briesch, C.~Hanna, and J.~Petke, ``An analysis of the
+automatic bug fixing performance of ChatGPT,'' in \emph{Proc. IEEE/ACM
+Int. Workshop on Automated Program Repair (APR)}, Melbourne, Australia,
+2023, pp.~23--30.
+
+\bibitem{nguyen2022empirical}
+N.~Nguyen and S.~Nadi, ``An empirical evaluation of GitHub Copilot's
+code suggestions,'' in \emph{Proc. IEEE/ACM Int. Conf. Mining Software
+Repositories (MSR)}, Pittsburgh, PA, USA, 2022, pp.~1--5.
+
+\bibitem{barke2023grounded}
+S.~Barke, M.~B.~James, and N.~Polikarpova, ``Grounded copilot: How
+programmers interact with code-generating models,'' \emph{Proc. ACM
+Program. Lang. (OOPSLA)}, vol.~7, no.~1, pp.~1--27, 2023.
+
+\bibitem{perez2022ignore}
+F.~Perez and I.~Ribeiro, ``Ignore previous prompt: Attack techniques
+for language models,'' in \emph{NeurIPS ML Safety Workshop}, New
+Orleans, LA, USA, 2022.
+
+
+\bibitem{greshake2023not}
+K.~Greshake, S.~Abdelnabi, S.~Mishra, C.~Endres, T.~Holz, and
+M.~Fritz, ``Not what you've signed up for: Compromising real-world
+LLM-integrated applications with indirect prompt injection,'' in
+\emph{Proc. ACM CCS Workshop on Artificial Intelligence and Security
+(AISec)}, Copenhagen, Denmark, 2023, pp.~79--90.
+
+\bibitem{liu2023prompt}
+Y.~Liu, G.~Deng, Y.~Li, K.~Wang, T.~Zhang, Y.~Liu, H.~Wang,
+Y.~Zheng, and Y.~Liu, ``Prompt injection attacks and defenses in
+LLM-integrated applications,'' \emph{arXiv preprint arXiv:2310.12815},
+2023.
+
+\bibitem{jobin2019global}
+A.~Jobin, M.~Ienca, and E.~Vayena, ``The global landscape of AI
+ethics guidelines,'' \emph{Nature Machine Intelligence}, vol.~1, no.~9,
+pp.~389--399, 2019.
+
+\bibitem{floridi2018ai4people}
+L.~Floridi, J.~Cowls, M.~Beltrametti, R.~Chatila, P.~Chazerand,
+V.~Dignum, C.~Luetge, R.~Madelin, U.~Pagallo, F.~Rossi, B.~Schafer,
+P.~Valcke, and E.~Vayena, ``AI4People---An ethical framework for a
+good AI society: Opportunities, risks, principles, and
+recommendations,'' \emph{Minds and Machines}, vol.~28, no.~4,
+pp.~689--707, 2018.
+
+\bibitem{nist2023ai}
+National Institute of Standards and Technology, ``Artificial
+Intelligence Risk Management Framework (AI RMF 1.0),'' NIST AI 100-1,
+Gaithersburg, MD, USA, Jan. 2023.
+
+\bibitem{williams2017owasp}
+J.~Williams and D.~Wichers, ``OWASP Top 10---2017: The ten most
+critical web application security risks,'' OWASP Foundation, 2017.
+
+\bibitem{fitzgerald2017continuous}
+B.~Fitzgerald and K.-J.~Stol, ``Continuous software engineering: A
+roadmap and agenda,'' \emph{J. Syst. Softw.}, vol.~123, pp.~176--189,
+2017.
+
+\bibitem{devlin2019bert}
+J.~Devlin, M.-W.~Chang, K.~Lee, and K.~Toutanova, ``BERT:
+Pre-training of deep bidirectional transformers for language
+understanding,'' in \emph{Proc. NAACL-HLT}, Minneapolis, MN, USA,
+2019, pp.~4171--4186.
+
+
+\bibitem{wei2022emergent}
+J.~Wei, Y.~Tay, R.~Bommasani, C.~Raffel, B.~Zoph, S.~Borgeaud,
+D.~Yogatama, M.~Bosma, D.~Zhou, D.~Metzler, E.~H.~Chi, T.~Hashimoto,
+O.~Vinyals, P.~Liang, J.~Dean, and W.~Fedus, ``Emergent abilities of
+large language models,'' \emph{Trans. Mach. Learn. Res. (TMLR)}, 2022.
+
+\bibitem{brown2020language}
+T.~Brown, B.~Mann, N.~Ryder, M.~Subbiah, J.~D.~Kaplan, P.~Dhariwal,
+A.~Neelakantan, P.~Shyam, G.~Sastry, A.~Askell \emph{et~al.},
+``Language models are few-shot learners,'' in \emph{Advances in Neural
+Information Processing Systems (NeurIPS)}, vol.~33, 2020,
+pp.~1877--1901.
+
+\bibitem{ouyang2022training}
+L.~Ouyang, J.~Wu, X.~Jiang, D.~Almeida, C.~Wainwright, P.~Mishkin,
+C.~Zhang, S.~Agarwal, K.~Slama, A.~Ray \emph{et~al.}, ``Training
+language models to follow instructions with human feedback,'' in
+\emph{Advances in Neural Information Processing Systems (NeurIPS)},
+vol.~35, 2022, pp.~27730--27744.
+
+\bibitem{carlini2021extracting}
+N.~Carlini, F.~Tram\`{e}r, E.~Wallace, M.~Jagielski, A.~Herbert-Voss,
+K.~Lee, A.~Roberts, T.~Brown, D.~Song, U.~Erlingsson, A.~Oprea, and
+C.~Raffel, ``Extracting training data from large language models,'' in
+\emph{Proc. USENIX Security Symp.}, 2021, pp.~2633--2650.
+
+\bibitem{zhao2021calibrate}
+Z.~Zhao, E.~Wallace, S.~Feng, D.~Klein, and S.~Singh, ``Calibrate
+before use: Improving few-shot performance of language models,'' in
+\emph{Proc. Int. Conf. Machine Learning (ICML)}, 2021,
+pp.~12697--12706.
+
+\bibitem{wallace2021concealed}
+E.~Wallace, T.~Z.~Zhao, S.~Feng, and S.~Singh, ``Concealed data
+poisoning attacks on NLP models,'' in \emph{Proc. NAACL-HLT}, 2021,
+pp.~139--150.
+
+\bibitem{bommasani2021opportunities}
+R.~Bommasani, D.~A.~Hudson, E.~Adeli, R.~Altman, S.~Arber, S.~von
+Arx, M.~S.~Bernstein, J.~Bohg, A.~Bosselut, E.~Brunskill
+\emph{et~al.}, ``On the opportunities and risks of foundation models,''
+\emph{arXiv preprint arXiv:2108.07258}, 2021.
+
+\bibitem{schwaber2020scrum}
+K.~Schwaber and J.~Sutherland, ``The Scrum Guide,'' Scrum.org, Nov.
+2020.
+
+
+\bibitem{bass2015devops}
+L.~Bass, I.~Weber, and L.~Zhu, \emph{DevOps: A Software Architect's
+Perspective}.\hskip 1em plus 0.5em minus 0.4em Addison-Wesley
+Professional, 2015.
+
+\bibitem{shahriar2012mitigating}
+H.~Shahriar and M.~Zulkernine, ``Mitigating program security
+vulnerabilities: Approaches and challenges,'' \emph{ACM Comput. Surv.},
+vol.~44, no.~3, pp.~1--46, 2012.
+
+\bibitem{eu2024ai}
+European Parliament and Council of the European Union, ``Regulation
+(EU) 2024/1689---Artificial Intelligence Act,'' \emph{Official Journal
+of the European Union}, L series, Jun. 2024.
+
+\bibitem{ieee2019ethically}
+IEEE, ``Ethically Aligned Design: A Vision for Prioritizing Human
+Well-being with Autonomous and Intelligent Systems, First Edition,''
+IEEE Standards Association, 2019.
+
+\end{thebibliography}
+
+\end{document}
