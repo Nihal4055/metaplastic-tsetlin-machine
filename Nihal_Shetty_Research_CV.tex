@@ -1,0 +1,189 @@
+%==============================================================================
+%  Research CV  --  Nihal Shetty
+%  Self-contained: compiles with pdfLaTeX on Overleaf or any TeX Live/MiKTeX.
+%  Uses only standard packages (no external .cls / fontawesome required).
+%==============================================================================
+\documentclass[11pt,a4paper]{article}
+
+% ---- Packages -------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fontawesome5} % optional icons; comment out if unavailable
+\usepackage{microtype}
+
+% ---- Colours & links ------------------------------------------------------
+\definecolor{accent}{HTML}{1F3A5F}   % deep slate blue
+\definecolor{rule}{HTML}{1F3A5F}
+\definecolor{light}{HTML}{555555}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=accent,
+  urlcolor=accent,
+  citecolor=accent,
+  pdftitle={Nihal Shetty - Research CV},
+  pdfauthor={Nihal Shetty}
+}
+
+% ---- Section formatting ---------------------------------------------------
+\titleformat{\section}
+  {\large\bfseries\color{accent}}
+  {}{0em}{}[\vspace{2pt}\titlerule[1pt]\vspace{-2pt}]
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+
+\setlist[itemize]{leftmargin=1.25em, itemsep=2pt, topsep=2pt, parsep=0pt}
+\setlength{\parindent}{0pt}
+\pagestyle{empty}
+
+% ---- Helper macros --------------------------------------------------------
+% Two-column entry: left-flushed content, right-flushed date.
+\newcommand{\entry}[2]{%
+  \noindent\begin{minipage}[t]{0.78\textwidth}\raggedright #1\end{minipage}%
+  \hfill%
+  \begin{minipage}[t]{0.21\textwidth}\raggedleft \textcolor{light}{#2}\end{minipage}\par\vspace{3pt}}
+
+\newcommand{\pubtitle}[1]{\textbf{#1}}
+\newcommand{\me}[0]{\textbf{Nihal Shetty}}
+
+%==============================================================================
+\begin{document}
+
+% ---- Header ---------------------------------------------------------------
+\begin{center}
+  {\Huge\bfseries\color{accent} Nihal Shetty}\\[4pt]
+  {\large\color{light} Research Scientist \,$\cdot$\, Interpretable \& Logic-Based Machine Learning}\\[8pt]
+  \small
+  \faMapMarker* \, Mangaluru, Karnataka, India \quad$\vert$\quad
+  \faEnvelope \, \href{mailto:nihal.shetty@example.com}{nihal.shetty@example.com} \\[3pt]
+  \faGraduationCap \, \href{https://scholar.google.com/citations?user=kRBQtyEAAAAJ}{Google Scholar} \quad$\vert$\quad
+  \faGithub \, \href{https://github.com/}{GitHub} \quad$\vert$\quad
+  \faLinkedin \, \href{https://www.linkedin.com/}{LinkedIn} \quad$\vert$\quad
+  \faOrcid \, \href{https://orcid.org/}{ORCID}
+\end{center}
+\vspace{2pt}
+
+% ---- Research Profile -----------------------------------------------------
+\section{Research Profile}
+Research Scientist working at the intersection of \textbf{interpretable machine learning},
+\textbf{optimization}, and the \textbf{mathematical foundations of learning systems}.
+My work blends rigorous theory---convergence guarantees, tractability proofs, and the
+geometry of learning---with practical frameworks for scientific discovery. I am
+particularly drawn to \textbf{propositional-logic and automata-based learning paradigms
+such as Tsetlin Machines}, where transparency, energy efficiency, and provable behavior
+replace the opacity of conventional deep networks. I aim to advance learning models that
+are not only accurate but also \emph{human-auditable and theoretically grounded}.
+
+% ---- Research Interests ---------------------------------------------------
+\section{Research Interests}
+\begin{itemize}
+  \item Interpretable \& logic-based learning: \textbf{Tsetlin Machines}, propositional clause learning, learning automata
+  \item Theory of learning: convergence analysis, tractability, optimization landscapes
+  \item Multi-objective \& Bayesian optimization for scientific (drug) discovery
+  \item Network science, complex systems, and cascade dynamics
+  \item Deep learning, representation learning, and quantum-inspired methods
+\end{itemize}
+
+% ---- Current Position -----------------------------------------------------
+\section{Current Position}
+\entry{\textbf{Research Scientist}, \href{https://}{Sahynex Innovations Pvt.\ Ltd.}\\
+  \textit{Mangaluru, India}\\[2pt]
+  \begin{itemize}
+    \item Lead author on peer-reviewed and preprint research in interpretable ML, optimization, and applied mathematics for AI.
+    \item Develop theoretically grounded learning frameworks with formal convergence and tractability guarantees.
+    \item Drive multi-objective optimization research for computational drug discovery.
+  \end{itemize}}{Present}
+
+% ---- Education ------------------------------------------------------------
+\section{Education}
+\entry{\textbf{M.Tech.\ in Computer Science \& Engineering (CSE)} \\
+  Visvesvaraya Technological University \,$\cdot$\, \textit{In progress (concurrent)}}{Ongoing}
+
+\entry{\textbf{B.E.\ in Information Science \& Engineering (ISE)} \\
+  Sahyadri College of Engineering \& Management, Mangaluru}{2026}
+
+% ---- Publications ---------------------------------------------------------
+\section{Selected Publications \& Preprints}
+\textit{Lead-author work; \me{} bolded. Full list on
+\href{https://scholar.google.com/citations?user=kRBQtyEAAAAJ}{Google Scholar}.}
+\vspace{6pt}
+
+\textbf{\color{accent} Peer-Reviewed \& Preprints}
+\begin{enumerate}[leftmargin=1.4em, itemsep=5pt, topsep=4pt]
+  \item \me{}, A.\ Shetty, B.\ K.\ Udupa.
+        \pubtitle{A Geometric Analysis of Quantum-Inspired Local Tensor Regression:
+        Formal Proofs of Convergence and Tractability.} 2025.\\
+        \textit{Spotlight Paper, CASML 2025} \,$\cdot$\,
+        \href{https://www.researchsquare.com/article/rs-7917214/v1}{Research Square: rs-7917214/v1}.
+
+  \item \me{}, A.\ Shetty, B.\ K.\ Udupa.
+        \pubtitle{AMODO-EO: A Practical Framework for Adaptive Objective Discovery
+        in Multi-Objective Drug Optimization.} 2025.\\
+        \textit{ChemRxiv} \,$\cdot$\,
+        \href{https://doi.org/10.26434/chemrxiv-2025-rjhxn}{DOI: 10.26434/chemrxiv-2025-rjhxn}.
+\end{enumerate}
+
+\vspace{4pt}
+\textbf{\color{accent} Authored Books / Monographs}
+\begin{enumerate}[leftmargin=1.4em, itemsep=5pt, topsep=4pt]
+  \item \me{}, R.\ Pakkala Permanki Guthu.
+        \pubtitle{The Fixed Point: How Metacognition Generates Thought and Builds the Self.} 2026.\\
+        \href{https://www.amazon.com/dp/B0H2Y3JHWD}{Amazon: B0H2Y3JHWD}.
+
+  \item \me{}, R.\ Pakkala Permanki Guthu.
+        \pubtitle{Stochastic Futures: Agents, AGI, and the Mathematics of Control.} 2026.\\
+        \href{https://www.amazon.com/dp/B0GQGHQTHB}{Amazon: B0GQGHQTHB}.
+
+  \item \me{}, R.\ Pakkala Permanki Guthu.
+        \pubtitle{Stochastic Minds: Math, Models, and the Beautiful Chaos of Getting It Almost Right.} 2026.\\
+        \href{https://www.amazon.com/dp/B0GQM2DG96}{Amazon: B0GQM2DG96}.
+
+  \item \me{}, R.\ Pakkala Permanki Guthu.
+        \pubtitle{The Cascade: A Network Science Autopsy of History's Most Enigmatic Collapse.} 2026.\\
+        \href{https://www.amazon.com/dp/B0H2XRBHPD}{Amazon: B0H2XRBHPD}.
+\end{enumerate}
+
+% ---- Technical Skills -----------------------------------------------------
+\section{Technical Skills}
+\begin{itemize}
+  \item \textbf{Languages:} Python, C/C++, Java, MATLAB, SQL
+  \item \textbf{ML / Scientific:} PyTorch, TensorFlow, scikit-learn, NumPy/SciPy, JAX, Optuna, RDKit
+  \item \textbf{Interpretable ML:} Tsetlin Machine frameworks, learning automata, rule/clause-based models
+  \item \textbf{Optimization:} multi-objective \& Bayesian optimization, convex \& stochastic methods
+  \item \textbf{Theory:} probability \& stochastic processes, linear algebra, convergence analysis, tensor methods
+  \item \textbf{Tools:} Git, \LaTeX, Linux, Docker, high-performance \& GPU computing
+\end{itemize}
+
+% ---- Research Competencies -------------------------------------------------
+\section{Core Research Competencies}
+\begin{itemize}
+  \item Formal analysis: convergence proofs, tractability and complexity bounds
+  \item Designing transparent, energy-efficient alternatives to black-box deep models
+  \item Translating mathematical theory into reproducible, deployable frameworks
+  \item Scientific writing, peer-review-ready manuscripts, and technical authorship
+\end{itemize}
+
+% ---- Selected Topics for Collaboration ------------------------------------
+\section{Directions for Collaboration}
+\begin{itemize}
+  \item Convergence and tractability theory for \textbf{Tsetlin Machines} and clause-driven learners
+  \item Bridging optimization geometry with propositional-logic learning dynamics
+  \item Interpretable models for scientific discovery (e.g.\ drug optimization, complex systems)
+  \item Scalable, energy-efficient learning automata for edge and resource-constrained settings
+\end{itemize}
+
+% ---- Languages ------------------------------------------------------------
+\section{Languages}
+English (Professional / Academic) \,$\cdot$\, Kannada (Native) \,$\cdot$\, Hindi (Conversational)
+
+\vspace{8pt}
+\begin{center}\footnotesize\color{light}
+References available upon request.
+\end{center}
+
+\end{document}
